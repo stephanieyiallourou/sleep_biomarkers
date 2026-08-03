@@ -1,0 +1,9 @@
+*.csv
+*.png
+*.docx
+.Rhistory
+Sleep_BP_Interaction_Plots/
+Sleep_Main_Effect_Plots
+*.yml
+*.db
+r_4.R
