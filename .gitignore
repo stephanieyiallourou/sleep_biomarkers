@@ -9,3 +9,9 @@ Sleep_Main_Effect_Plots
 *.db
 r_4.R
 .DS_Store
+_targets/
+.pi/
+.direnv/
+.Rlib/
+.env
+.envrc
