@@ -193,12 +193,12 @@ var_labels <- c(
 
 #Y-axis limits for plots
 y_limits <- list(
-  log_ptau217_mean_conc_plasma = c(-1.8, 0.25),
-  gfap_mean_conc_plasma = c(25, 135),
-  nfl_mean_conc_plasma = c(10, 30),
-  log_ptau217_mean_conc_csf = c(1, 3.5),
-  gfap_mean_conc_csf = c(8000, 25000),
-  nfl_mean_conc_csf = c(500, 2500)
+  log_ptau217_mean_conc_plasma = c(-1.6, -0.8),
+  gfap_mean_conc_plasma = c(50, 125),
+  nfl_mean_conc_plasma = c(12, 22),
+  log_ptau217_mean_conc_csf = c(1.2, 3.5),
+  gfap_mean_conc_csf = c(8000, 24000),
+  nfl_mean_conc_csf = c(750, 2500)
 )
 
 # MAIN EFFECTS FUNCTION
@@ -273,6 +273,9 @@ sleep_biomarker_model <- function(data, sleep_var, biomarker) {
     data = model_data
   )
 
+  # Standard estimates
+  standard_results <- summary(lm_mod)$coefficients
+
   # Reduced model without the sleep spline term
   form_reduced <- as.formula(
     paste(
@@ -299,7 +302,7 @@ sleep_biomarker_model <- function(data, sleep_var, biomarker) {
     data = model_data
   )
 
-  # Overall spline term test
+  #Standard overall spline term test
   sleep_test <- anova(
     lm_mod_reduced,
     lm_mod
@@ -307,32 +310,162 @@ sleep_biomarker_model <- function(data, sleep_var, biomarker) {
 
   sleep_p <- sleep_test$`Pr(>F)`[2]
 
+  # HC3 robust overall spline test
+  robust_wald <- lmtest::waldtest(
+    lm_mod_reduced,
+    lm_mod,
+    vcov = sandwich::vcovHC(
+      lm_mod,
+      type = "HC3"
+    )
+  )
+
+  sleep_p_HC3 <- robust_wald$`Pr(>F)`[2]
+
   # Main effect estimate
   qs <- quantile(
     model_data[[sleep_var]],
-    c(.25, .75),
+    c(.25, .50, .75),
     na.rm = TRUE
   )
 
-  results <- suppressWarnings(
+  res_25_50 <- suppressWarnings(
     avg_comparisons(
       lm_mod,
       variables = setNames(
-        list(qs),
+        list(c(qs[1], qs[2])),
+        sleep_var
+      ),
+      newdata = model_data
+    )
+  ) |>
+    as.data.frame() |>
+    as_tibble() |>
+    mutate(
+      contrast = paste0(
+        sleep_var,
+        " (50th vs 25th percentile)"
+      )
+    )
+  res_25_50_HC3 <- suppressWarnings(
+    avg_comparisons(
+      lm_mod,
+      variables = setNames(
+        list(c(qs[1], qs[2])),
         sleep_var
       ),
       newdata = model_data,
+      vcov = function(model) sandwich::vcovHC(model, type = "HC3")
     )
   ) |>
+    as.data.frame() |>
     as_tibble() |>
+    mutate(
+      contrast = paste0(
+        sleep_var,
+        " (50th vs 25th percentile)"
+      )
+    )
+
+  res_50_75 <- suppressWarnings(
+    avg_comparisons(
+      lm_mod,
+      variables = setNames(
+        list(c(qs[2], qs[3])),
+        sleep_var
+      ),
+      newdata = model_data
+    )
+  ) |>
+    as.data.frame() |>
+    as_tibble() |>
+    mutate(
+      contrast = paste0(
+        sleep_var,
+        " (75th vs 50th percentile)"
+      )
+    )
+  res_50_75_HC3 <- suppressWarnings(
+    avg_comparisons(
+      lm_mod,
+      variables = setNames(
+        list(c(qs[2], qs[3])),
+        sleep_var
+      ),
+      newdata = model_data,
+      vcov = function(model) sandwich::vcovHC(model, type = "HC3")
+    )
+  ) |>
+    as.data.frame() |>
+    as_tibble() |>
+    mutate(
+      contrast = paste0(
+        sleep_var,
+        " (75th vs 50th percentile)"
+      )
+    )
+
+  res_25_75 <- suppressWarnings(
+    avg_comparisons(
+      lm_mod,
+      variables = setNames(
+        list(c(qs[1], qs[3])),
+        sleep_var
+      ),
+      newdata = model_data
+    )
+  ) |>
+    as.data.frame() |>
+    as_tibble() |>
+    mutate(
+      contrast = paste0(
+        sleep_var,
+        " (75th vs 25th percentile)"
+      )
+    )
+  res_25_75_HC3 <- suppressWarnings(
+    avg_comparisons(
+      lm_mod,
+      variables = setNames(
+        list(c(qs[1], qs[3])),
+        sleep_var
+      ),
+      newdata = model_data,
+      vcov = function(model) sandwich::vcovHC(model, type = "HC3")
+    )
+  ) |>
+    as.data.frame() |>
+    as_tibble() |>
+    mutate(
+      contrast = paste0(
+        sleep_var,
+        " (75th vs 25th percentile)"
+      )
+    )
+
+  results <- bind_rows(
+    res_25_50,
+    res_50_75,
+    res_25_75
+  ) |>
     mutate(
       predictor = sleep_var,
       outcome = biomarker,
       spline_p = sleep_p,
-      contrast = paste0(
-        sleep_var,
-        " (75th vs 25th percentile)"
-      ),
+      spline_p_HC3 = sleep_p_HC3,
+      n_total = nrow(model_data),
+      n_excluded_missing = n_excluded_missing
+    )
+  results_HC3 <- bind_rows(
+    res_25_50_HC3,
+    res_50_75_HC3,
+    res_25_75_HC3
+  ) |>
+    mutate(
+      predictor = sleep_var,
+      outcome = biomarker,
+      spline_p = sleep_p,
+      spline_p_HC3 = sleep_p_HC3,
       n_total = nrow(model_data),
       n_excluded_missing = n_excluded_missing
     )
@@ -367,31 +500,33 @@ sleep_biomarker_model <- function(data, sleep_var, biomarker) {
     ) +
     theme_classic() +
     labs(
+      title = NULL,
       x = x_label,
       y = y_label
     )
 
-  ggsave(
-    filename = file.path(
-      main_plot_dir,
-      paste0(
-        sleep_var,
-        "_",
-        biomarker,
-        "_main_effect.tiff"
-      )
-    ),
-    plot = main_plot,
-    width = 6,
-    height = 4,
-    units = "in",
-    dpi = 300,
-    bg = "white"
-  )
+  #ggsave(
+  # filename = file.path(
+  #  main_plot_dir,
+  # paste0(
+  #  sleep_var,
+  # "_",
+  #biomarker,
+  #"_main_effect.tiff"
+  #)
+  #),
+  #plot = main_plot,
+  #width = 6,
+  #height = 4,
+  #units = "in",
+  #dpi = 300,
+  #bg = "white"
+  #)
 
   return(
     list(
       results = results,
+      results_HC3 = results_HC3,
       plot = main_plot
     )
   )
@@ -418,7 +553,51 @@ results_main <- dplyr::bind_rows(
   lapply(out_main, `[[`, "results")
 )
 
+# Export HC3 robust average comparisons as.csv
+results_main_HC3 <- dplyr::bind_rows(
+  lapply(out_main, `[[`, "results_HC3")
+)
 
+write.csv(
+  results_main_HC3,
+  file.path(
+    root_dir,
+    "Sleep_Biomarker_Main_Effects_HC3.csv"
+  ),
+  row.names = FALSE
+)
+
+
+# Create FDR results
+
+results_main_HC3_FDR <- results_main_HC3 %>%
+  mutate(
+    fluid = case_when(
+      grepl("_csf$", outcome) ~ "CSF",
+      grepl("_plasma$", outcome) ~ "Plasma",
+      TRUE ~ NA_character_
+    ),
+    biomarker_clean = gsub("_mean_conc_(plasma|csf)$", "", outcome)
+  ) %>%
+  group_by(predictor, fluid) %>%
+  mutate(
+    q_value_FDR = p.adjust(p.value, method = "BH"),
+    sig_FDR = q_value_FDR < 0.10
+  ) %>%
+  ungroup()
+
+# Save FDR results
+
+write.csv(
+  results_main_HC3_FDR,
+  file.path(
+    root_dir,
+    "Sleep_Biomarker_Main_Effects_HC3_FDR.csv"
+  ),
+  row.names = FALSE
+)
+
+#Export standard results as .csv
 write.csv(
   results_main,
   file.path(
@@ -439,90 +618,35 @@ get_plot <- function(sleep_index, outcome_index) {
   plots[[(sleep_index - 1) * length(outcomes) + outcome_index]]
 }
 
-# Create pTau217 figure
-ptau_fig <- ggarrange(
-  plotlist = lapply(seq_along(sleep_predictors), function(i) {
-    ggarrange(
-      get_plot(i, 1), # Plasma pTau217
-      get_plot(i, 4), # CSF pTau217
-      ncol = 2
-    )
-  }),
-  ncol = 1,
-  labels = sleep_predictors
-)
+# Create figures by sleep exposure
+sleep_figures <- lapply(seq_along(sleep_predictors), function(i) {
+  ggarrange(
+    ggarrange(get_plot(i, 1), get_plot(i, 4), ncol = 2),
+    ggarrange(get_plot(i, 2), get_plot(i, 6), ncol = 2),
+    ggarrange(get_plot(i, 3), get_plot(i, 5), ncol = 2),
+    ncol = 1,
+    labels = c("pTau217", "GFAP", "NfL")
+  )
+})
 
+names(sleep_figures) <- sleep_predictors
 
-# Create GFAP figure
-gfap_fig <- ggarrange(
-  plotlist = lapply(seq_along(sleep_predictors), function(i) {
-    ggarrange(
-      get_plot(i, 2), # Plasma GFAP
-      get_plot(i, 6), # CSF GFAP
-      ncol = 2
-    )
-  }),
-  ncol = 1,
-  labels = sleep_predictors
-)
-
-
-# Create NfL figure
-nfl_fig <- ggarrange(
-  plotlist = lapply(seq_along(sleep_predictors), function(i) {
-    ggarrange(
-      get_plot(i, 3), # Plasma NfL
-      get_plot(i, 5), # CSF NfL
-      ncol = 2
-    )
-  }),
-  ncol = 1,
-  labels = sleep_predictors
-)
-
-
-# Display
-ptau_fig
-gfap_fig
-nfl_fig
-
-# Save each biomarker as its own TIFF page
-
-ggsave(
-  filename = file.path(main_plot_dir, "pTau217_plasma_CSF.tiff"),
-  plot = ptau_fig,
-  device = "tiff",
-  width = 8,
-  height = 14,
-  units = "in",
-  dpi = 300,
-  compression = "lzw",
-  bg = "white"
-)
-
-ggsave(
-  filename = file.path(main_plot_dir, "GFAP_plasma_CSF.tiff"),
-  plot = gfap_fig,
-  device = "tiff",
-  width = 8,
-  height = 14,
-  units = "in",
-  dpi = 300,
-  compression = "lzw",
-  bg = "white"
-)
-
-ggsave(
-  filename = file.path(main_plot_dir, "NfL_plasma_CSF.tiff"),
-  plot = nfl_fig,
-  device = "tiff",
-  width = 8,
-  height = 14,
-  units = "in",
-  dpi = 300,
-  compression = "lzw",
-  bg = "white"
-)
+for (name in names(sleep_figures)) {
+  ggsave(
+    filename = file.path(
+      main_plot_dir,
+      paste0(name, "_biomarkers_plasma_CSF.tiff")
+    ),
+    plot = sleep_figures[[name]],
+    device = "tiff",
+    width = 11.7,
+    height = 8.3,
+    units = "in",
+    dpi = 300,
+    compression = "lzw",
+    bg = "white"
+  )
+}
 ```
 
 

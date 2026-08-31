@@ -34,16 +34,18 @@ library(lmtest)
 # Data preparation
 
 ```{r}
-root_dir <- "/home/nixos/s-drive/Epi-Dementia/Pase-ED/Studies/HYPERTENSION_AND_SLEEP_AARG-NTF/BACH_DATA/sleep_biomarker"
+#root_dir <- "/home/nixos/s-drive/Epi-Dementia/Pase-ED/Studies/HYPERTENSION_AND_SLEEP_AARG-NTF/BACH_DATA/sleep_biomarker"
+
+root_dir <- "/Volumes/shared/Epi-Dementia/Pase-ED/Studies/HYPERTENSION_AND_SLEEP_AARG-NTF/BACH_DATA/sleep_biomarker"
 
 main_plot_dir <- file.path(
   root_dir,
-  "Sleep_Main_Effect_Plots"
+  "Sleep_Main_Effect_Plots_Ella"
 )
 
 interaction_plot_dir <- file.path(
   root_dir,
-  "Sleep_BP_Interaction_Plots"
+  "Sleep_BP_Interaction_Plots_Ella"
 )
 
 
@@ -67,10 +69,6 @@ d <- read_csv(
   show_col_types = FALSE
 )
 
-# AB42:40 ratio
-d$ab_ratio_plasma <-
-  d$ab42_mean_conc_plasma / d$ab40_mean_conc_plasma
-
 # APOE4 allele
 d$APOE_e4e4_carrier <- ifelse(
   (d$apoe_allele2 == "TC" & d$apoe_allele1 == "CT") |
@@ -80,11 +78,7 @@ d$APOE_e4e4_carrier <- ifelse(
   "No"
 )
 
-# Recode diabetes
-d$medhx_diabetes_new <-
-  ifelse(d$medhx_diabetes %in% c("Unknown", "No"), "No", d$medhx_diabetes)
-
-#Log transform pTAu217
+#Log transform pTau217
 d <- d |>
   dplyr::mutate(
     log_ptau217_mean_conc_plasma = log(ptau217_mean_conc_plasma)
@@ -95,11 +89,17 @@ d <- d |>
     log_ptau217_mean_conc_csf = log(ptau217_mean_conc_csf)
   )
 
+#Log transform WMH
+d$wmh_log <- log(d$wmh_global +1)
+
 # Batch variable
 d$subject_id <- as.numeric(d$subject_id)
 
+
+#biomarker_data <- read_csv("/home/nixos/s-drive/Epi-Dementia/Pase-ED/Studies/BACH/Data/Blood biomarkers/all_biomarkers_merged.csv")
+
 biomarker_data <- read_csv(
-  "/home/nixos/s-drive/Epi-Dementia/Pase-ED/Studies/BACH/Data/Blood biomarkers/all_biomarkers_merged.csv"
+  "/Volumes/shared/Epi-Dementia/Pase-ED/Studies/BACH/Data/Blood biomarkers/all_biomarkers_merged.csv"
 )
 
 biomarker_data <- biomarker_data %>%
@@ -113,14 +113,25 @@ biomarker_data <- biomarker_data %>%
     `Sample ID` = as.numeric(`Sample ID`)
   ) |>
   rename("subject_id" = "Sample ID") |>
-  select(c("subject_id", "batch"))
+  dplyr::select(c("subject_id", "batch"))
 
 d <- merge(d, biomarker_data, on = "subject_id")
 
 # Remove poor BP cases
-remove_cases <- c(34, 119, 98, 222)
-
+remove_cases <- c(34, 119, 98, 222)   
 df <- d[!d$subject_id %in% remove_cases, ]
+
+# Remove MRI QC exclusions
+df$hip_total <- ifelse(df$subject_id %in% c("58", "75", "90", "160", "181", "235"), NA, df$hip_total)
+df$corTh_total <- ifelse(df$subject_id %in% c("58", "75", "90", "160", "181", "235"), NA, df$corTh_total)
+df$wmh_log <- ifelse(df$subject_id %in% c("58", "72", "90", "160", "225", "235"), NA, df$wmh_log)
+df$fw_global <- ifelse(df$subject_id %in% c("42", "58", "90", "96", "160", "166", "181", "235"), NA, df$fw_global)
+df$bbbkw_global <- ifelse(df$subject_id %in% c("12", "42", "58", "90", "96", "152", "160", "204", "212", "235"), NA, df$bbbkw_global)
+
+# Make sure bad CSF sample not included
+df$gfap_mean_conc_csf <- ifelse(df$subject_id %in% c("59"), NA, df$gfap_mean_conc_csf)
+df$nfl_mean_conc_csf <- ifelse(df$subject_id %in% c("59"), NA, df$nfl_mean_conc_csf)
+df$log_ptau217_mean_conc_csf <- ifelse(df$subject_id %in% c("59"), NA, df$log_ptau217_mean_conc_csf)
 
 # Convert factors
 factor_vars <- c(
@@ -128,7 +139,7 @@ factor_vars <- c(
   "sex",
   "batch",
   "depression_meds",
-  "medhx_diabetes_new",
+  "diabetes_meds",
   "hypertensive_meds",
   "APOE_e4e4_carrier"
 )
@@ -140,7 +151,30 @@ df$BP24h_asleep_sys_dip_percent <-
   as.numeric(df$BP24h_asleep_sys_dip_percent)
 
 ```
+```{r}
+# Make RCS Term (moved outside of functions)
+make_rcs_term <- function(data, var, probs = c(0.1, 0.5, 0.9)) {
+  knots <- unique(
+    quantile(
+      data[[var]],
+      probs = probs,
+      na.rm = TRUE
+    )
+  )
 
+  if (length(knots) >= 3) {
+    paste0(
+      "rcs(",
+      var,
+      ", c(",
+      paste0(knots, collapse = ","),
+      "))"
+    )
+  } else {
+    var
+  }
+}
+```
 
 # Sleep -> Biomarker Main Effects
 ```{r}
@@ -160,7 +194,12 @@ outcomes <- c(
   "nfl_mean_conc_plasma",
   "log_ptau217_mean_conc_csf",
   "nfl_mean_conc_csf",
-  "gfap_mean_conc_csf"
+  "gfap_mean_conc_csf",
+  "hip_total",
+  "corTh_total",
+  "wmh_log",
+  "fw_global",
+  "bbbkw_global"
 )
 
 covars <- c(
@@ -168,18 +207,20 @@ covars <- c(
   "sex",
   "bmi",
   "batch",
-  "medhx_diabetes_new",
+  "diabetes_meds",
   "depression_meds",
   "hypertensive_meds",
   "APOE_e4e4_carrier"
 )
 
+covars_mri <- c("eTIV")
+
 # LABELS
 var_labels <- c(
-  "log_ptau217_mean_conc_plasma" = "pTau-217 (pg/mL)",
+  "log_ptau217_mean_conc_plasma" = "pTau-217 (log, pg/mL)",
   "gfap_mean_conc_plasma" = "GFAP (pg/mL)",
   "nfl_mean_conc_plasma" = "NfL (pg/mL)",
-  "log_ptau217_mean_conc_csf" = "CSF pTau-217",
+  "log_ptau217_mean_conc_csf" = "CSF pTau-217 (log)",
   "nfl_mean_conc_csf" = "CSF NfL",
   "gfap_mean_conc_csf" = "CSF GFAP",
   "psg_tst" = "Total Sleep Time (min)",
@@ -188,21 +229,33 @@ var_labels <- c(
   "psg_n2_per" = "N2%",
   "psg_n3_per" = "N3%",
   "psg_rem_per" = "REM%",
-  "psg_waso" = "Wake After Sleep Onset (min)"
+  "psg_waso" = "Wake After Sleep Onset (min)",
+  "hip_total" = "Total Hippocampal Volume (mm^3)",
+  "corTh_total" = "Mean Cortical Thickness (mm^2)",
+  "wmh_log" = "Total WMH Volume (log, mm^3)",
+  "fw_global" = "Mean WM Free Water (volume fraction)",
+  "bbbkw_global" = "Mean BBB Water Exchange rate (min^-1)"
 )
 
 #Y-axis limits for plots
 y_limits <- list(
-  log_ptau217_mean_conc_plasma = c(-1.8, -0.8),
-  gfap_mean_conc_plasma = c(25, 135),
-  nfl_mean_conc_plasma = c(10, 30),
-  log_ptau217_mean_conc_csf = c(1, 3.5),
-  gfap_mean_conc_csf = c(8000, 25000),
-  nfl_mean_conc_csf = c(500, 2500)
+  log_ptau217_mean_conc_plasma = c(-1.6, -0.8),
+  gfap_mean_conc_plasma = c(50, 125),
+  nfl_mean_conc_plasma = c(12, 22),
+  log_ptau217_mean_conc_csf = c(1.2, 3.5),
+  gfap_mean_conc_csf = c(8000, 24000),
+  nfl_mean_conc_csf = c(750, 2500),
+  hip_total = c(7000, 9000),
+  corTh_total = c(2.2, 2.8),
+  wmh_log = c(4, 9),
+  fw_global = c(0.04, 0.08),
+  bbbkw_global = c(80, 160)
 )
 
 # MAIN EFFECTS FUNCTION
 sleep_biomarker_model <- function(data, sleep_var, biomarker) {
+  extra_covars <- if (biomarker %in% c("hip_total", "wmh_log")) covars_mri else character(0)
+  
   vars_needed <- unique(c(
     biomarker,
     sleep_var,
@@ -219,27 +272,27 @@ sleep_biomarker_model <- function(data, sleep_var, biomarker) {
   n_excluded_missing <- n0 - nrow(model_data)
 
   #RSC Knots for continuous variables
-  make_rcs_term <- function(data, var, probs = c(0.1, 0.5, 0.9)) {
-    knots <- unique(
-      quantile(
-        data[[var]],
-        probs = probs,
-        na.rm = TRUE
-      )
-    )
+  #make_rcs_term <- function(data, var, probs = c(0.1, 0.5, 0.9)) {
+  #  knots <- unique(
+  #    quantile(
+  #      data[[var]],
+  #      probs = probs,
+  #      na.rm = TRUE
+  #    )
+  #  )
 
-    if (length(knots) >= 3) {
-      paste0(
-        "rcs(",
-        var,
-        ", c(",
-        paste0(knots, collapse = ","),
-        "))"
-      )
-    } else {
-      var
-    }
-  }
+  # if (length(knots) >= 3) {
+  #    paste0(
+  #      "rcs(",
+  #      var,
+  #      ", c(",
+  #     paste0(knots, collapse = ","),
+  #      "))"
+  #    )
+  #  } else {
+  #    var
+  #  }
+  #}
 
   #RCS terms for sleep, age and BMI
   sleep_term <- make_rcs_term(model_data, sleep_var)
@@ -258,10 +311,11 @@ sleep_biomarker_model <- function(data, sleep_var, biomarker) {
           bmi_term,
           "sex",
           "batch",
-          "medhx_diabetes_new",
+          "diabetes_meds",
           "depression_meds",
           "hypertensive_meds",
-          "APOE_e4e4_carrier"
+          "APOE_e4e4_carrier",
+          extra_covars
         ),
         collapse = " + "
       )
@@ -272,6 +326,9 @@ sleep_biomarker_model <- function(data, sleep_var, biomarker) {
     form,
     data = model_data
   )
+
+  # Standard estimates
+  standard_results <- summary(lm_mod)$coefficients
 
   # Reduced model without the sleep spline term
   form_reduced <- as.formula(
@@ -284,10 +341,11 @@ sleep_biomarker_model <- function(data, sleep_var, biomarker) {
           bmi_term,
           "sex",
           "batch",
-          "medhx_diabetes_new",
+          "diabetes_meds",
           "depression_meds",
           "hypertensive_meds",
-          "APOE_e4e4_carrier"
+          "APOE_e4e4_carrier",
+          extra_covars
         ),
         collapse = " + "
       )
@@ -299,43 +357,170 @@ sleep_biomarker_model <- function(data, sleep_var, biomarker) {
     data = model_data
   )
 
-  # Overall spline term test
-  sleep_test <- waldtest(
+  #Standard overall spline term test
+  sleep_test <- anova(
     lm_mod_reduced,
-    lm_mod,
-    vcov = function(x) vcovHC(x, type = "HC3"),
-    test = "F"
+    lm_mod
   )
 
   sleep_p <- sleep_test$`Pr(>F)`[2]
 
+  # HC3 robust overall spline test
+  robust_wald <- lmtest::waldtest(
+    lm_mod_reduced,
+    lm_mod,
+    vcov = sandwich::vcovHC(
+      lm_mod,
+      type = "HC3"
+    )
+  )
+
+  sleep_p_HC3 <- robust_wald$`Pr(>F)`[2]
+
   # Main effect estimate
   qs <- quantile(
     model_data[[sleep_var]],
-    c(.25, .75),
+    c(.25, .50, .75),
     na.rm = TRUE
   )
 
-  results <- suppressWarnings(
+  res_25_50 <- suppressWarnings(
     avg_comparisons(
       lm_mod,
       variables = setNames(
-        list(qs),
+        list(c(qs[1], qs[2])),
+        sleep_var
+      ),
+      newdata = model_data
+    )
+  ) |>
+    as.data.frame() |>
+    as_tibble() |>
+    mutate(
+      contrast = paste0(
+        sleep_var,
+        " (50th vs 25th percentile)"
+      )
+    )
+  res_25_50_HC3 <- suppressWarnings(
+    avg_comparisons(
+      lm_mod,
+      variables = setNames(
+        list(c(qs[1], qs[2])),
         sleep_var
       ),
       newdata = model_data,
-      vcov = "HC3"
+      vcov = function(model) sandwich::vcovHC(model, type = "HC3")
     )
   ) |>
+    as.data.frame() |>
     as_tibble() |>
+    mutate(
+      contrast = paste0(
+        sleep_var,
+        " (50th vs 25th percentile)"
+      )
+    )
+
+  res_50_75 <- suppressWarnings(
+    avg_comparisons(
+      lm_mod,
+      variables = setNames(
+        list(c(qs[2], qs[3])),
+        sleep_var
+      ),
+      newdata = model_data
+    )
+  ) |>
+    as.data.frame() |>
+    as_tibble() |>
+    mutate(
+      contrast = paste0(
+        sleep_var,
+        " (75th vs 50th percentile)"
+      )
+    )
+  res_50_75_HC3 <- suppressWarnings(
+    avg_comparisons(
+      lm_mod,
+      variables = setNames(
+        list(c(qs[2], qs[3])),
+        sleep_var
+      ),
+      newdata = model_data,
+      vcov = function(model) sandwich::vcovHC(model, type = "HC3")
+    )
+  ) |>
+    as.data.frame() |>
+    as_tibble() |>
+    mutate(
+      contrast = paste0(
+        sleep_var,
+        " (75th vs 50th percentile)"
+      )
+    )
+
+  res_25_75 <- suppressWarnings(
+    avg_comparisons(
+      lm_mod,
+      variables = setNames(
+        list(c(qs[1], qs[3])),
+        sleep_var
+      ),
+      newdata = model_data
+    )
+  ) |>
+    as.data.frame() |>
+    as_tibble() |>
+    mutate(
+      contrast = paste0(
+        sleep_var,
+        " (75th vs 25th percentile)"
+      )
+    )
+  res_25_75_HC3 <- suppressWarnings(
+    avg_comparisons(
+      lm_mod,
+      variables = setNames(
+        list(c(qs[1], qs[3])),
+        sleep_var
+      ),
+      newdata = model_data,
+      vcov = function(model) sandwich::vcovHC(model, type = "HC3")
+    )
+  ) |>
+    as.data.frame() |>
+    as_tibble() |>
+    mutate(
+      contrast = paste0(
+        sleep_var,
+        " (75th vs 25th percentile)"
+      )
+    )
+
+  results <- bind_rows(
+    res_25_50,
+    res_50_75,
+    res_25_75
+  ) |>
     mutate(
       predictor = sleep_var,
       outcome = biomarker,
       spline_p = sleep_p,
-      contrast = paste0(
-        sleep_var,
-        " (75th vs 25th percentile)"
-      ),
+      spline_p_HC3 = sleep_p_HC3,
+      n_total = nrow(model_data),
+      n_excluded_missing = n_excluded_missing
+    )
+  results_HC3 <- bind_rows(
+    res_25_50_HC3,
+    res_50_75_HC3,
+    res_25_75_HC3
+  ) |>
+    mutate(
+      predictor = sleep_var,
+      outcome = biomarker,
+      spline_p = sleep_p,
+      spline_p_HC3 = sleep_p_HC3,
       n_total = nrow(model_data),
       n_excluded_missing = n_excluded_missing
     )
@@ -370,17 +555,18 @@ sleep_biomarker_model <- function(data, sleep_var, biomarker) {
     ) +
     theme_classic() +
     labs(
+      title = NULL,
       x = x_label,
       y = y_label
     )
 
-  # ggsave(
-  #  filename = file.path(
-  #   main_plot_dir,
-  #  paste0(
-  #   sleep_var,
-  #  "_",
-  # biomarker,
+  #ggsave(
+  # filename = file.path(
+  #  main_plot_dir,
+  # paste0(
+  #  sleep_var,
+  # "_",
+  #biomarker,
   #"_main_effect.tiff"
   #)
   #),
@@ -395,6 +581,7 @@ sleep_biomarker_model <- function(data, sleep_var, biomarker) {
   return(
     list(
       results = results,
+      results_HC3 = results_HC3,
       plot = main_plot
     )
   )
@@ -421,12 +608,57 @@ results_main <- dplyr::bind_rows(
   lapply(out_main, `[[`, "results")
 )
 
+# Export HC3 robust average comparisons as.csv
+results_main_HC3 <- dplyr::bind_rows(
+  lapply(out_main, `[[`, "results_HC3")
+)
 
+write.csv(
+  results_main_HC3,
+  file.path(
+    root_dir,
+    "Sleep_Biomarker_Main_Effects_HC3_ER.csv"
+  ),
+  row.names = FALSE
+)
+
+
+# Create FDR results
+
+results_main_HC3_FDR <- results_main_HC3 %>%
+  mutate(
+    family = case_when(
+      grepl("_csf$", outcome) ~ "CSF",
+      grepl("_plasma$", outcome) ~ "Plasma",
+      outcome %in% c("hip_total", "corTh_total", "wmh_log", "fw_global", "bbbkw_global") ~ "MRI",
+      TRUE ~ NA_character_
+    ),
+    biomarker_clean = gsub("_mean_conc_(plasma|csf)$", "", outcome)
+  ) %>%
+  group_by(predictor, family) %>%
+  mutate(
+    q_value_FDR = p.adjust(p.value, method = "BH"),
+    sig_FDR = q_value_FDR < 0.10
+  ) %>%
+  ungroup()
+
+# Save FDR results
+
+write.csv(
+  results_main_HC3_FDR,
+  file.path(
+    root_dir,
+    "Sleep_Biomarker_Main_Effects_HC3_FDR_ER.csv"
+  ),
+  row.names = FALSE
+)
+
+#Export standard results as .csv
 write.csv(
   results_main,
   file.path(
     root_dir,
-    "Sleep_Biomarker_Main_Effects.csv"
+    "Sleep_Biomarker_Main_Effects_ER.csv"
   ),
   row.names = FALSE
 )
@@ -437,95 +669,78 @@ results_main
 # Extract plots
 plots <- lapply(out_main, function(x) x$plot)
 
+# NEW: for the 5 MRI outcomes, replace the coord_cartesian layer with an auto-scaled one
+mri_outcomes <- c("hip_total", "corTh_total", "wmh_log", "fw_global", "bbbkw_global")
+
+plots <- purrr::map2(plots, inputs_main$biomarker, function(p, biomarker) {
+  if (biomarker %in% mri_outcomes) {
+    p$layers <- p$layers  # keep existing layers
+    p + coord_cartesian(expand = FALSE)   # overrides the earlier ylim with auto-scaling
+  } else {
+    p
+  }
+})
+
 # Function to extract plots
 get_plot <- function(sleep_index, outcome_index) {
   plots[[(sleep_index - 1) * length(outcomes) + outcome_index]]
 }
 
-# Create pTau217 figure
-ptau_fig <- ggarrange(
-  plotlist = lapply(seq_along(sleep_predictors), function(i) {
-    ggarrange(
-      get_plot(i, 1), # Plasma pTau217
-      get_plot(i, 4), # CSF pTau217
-      ncol = 2
-    )
-  }),
-  ncol = 1,
-  labels = sleep_predictors
+# Create figures by sleep exposure
+sleep_figures <- lapply(seq_along(sleep_predictors), function(i) {
+  ggarrange(
+    ggarrange(get_plot(i, 1), get_plot(i, 4), ncol = 2),
+    ggarrange(get_plot(i, 2), get_plot(i, 6), ncol = 2),
+    ggarrange(get_plot(i, 3), get_plot(i, 5), ncol = 2),
+    ncol = 1,
+    labels = c("pTau217", "GFAP", "NfL")
+  )
+})
+
+names(sleep_figures) <- sleep_predictors
+
+mri_indices <- match(
+  c("hip_total", "corTh_total", "wmh_log", "fw_global", "bbbkw_global"),
+  outcomes
 )
 
+mri_figures <- lapply(seq_along(sleep_predictors), function(i) {
+  ggarrange(
+    plotlist = lapply(mri_indices, function(j) get_plot(i, j)),
+    ncol = 2,
+    nrow = 3,
+    labels = c("Hippocampus", "Cortical Thickness", "WMH", "Free Water", "BBB kW")
+  )
+})
 
-# Create GFAP figure
-gfap_fig <- ggarrange(
-  plotlist = lapply(seq_along(sleep_predictors), function(i) {
-    ggarrange(
-      get_plot(i, 2), # Plasma GFAP
-      get_plot(i, 6), # CSF GFAP
-      ncol = 2
-    )
-  }),
-  ncol = 1,
-  labels = sleep_predictors
-)
+names(mri_figures) <- sleep_predictors
 
+for (name in names(sleep_figures)) {
+  ggsave(
+    filename = file.path(
+      main_plot_dir,
+      paste0(name, "_biomarkers_plasma_CSF.tiff")
+    ),
+    plot = sleep_figures[[name]],
+    device = "tiff",
+    width = 11.7,
+    height = 8.3,
+    units = "in",
+    dpi = 300,
+    compression = "lzw",
+    bg = "white"
+  )
+}
 
-# Create NfL figure
-nfl_fig <- ggarrange(
-  plotlist = lapply(seq_along(sleep_predictors), function(i) {
-    ggarrange(
-      get_plot(i, 3), # Plasma NfL
-      get_plot(i, 5), # CSF NfL
-      ncol = 2
-    )
-  }),
-  ncol = 1,
-  labels = sleep_predictors
-)
-
-
-# Display
-ptau_fig
-gfap_fig
-nfl_fig
-
-# Save each biomarker as its own TIFF page
-
-ggsave(
-  filename = file.path(main_plot_dir, "pTau217_plasma_CSF.tiff"),
-  plot = ptau_fig,
-  device = "tiff",
-  width = 8,
-  height = 14,
-  units = "in",
-  dpi = 300,
-  compression = "lzw",
-  bg = "white"
-)
-
-ggsave(
-  filename = file.path(main_plot_dir, "GFAP_plasma_CSF.tiff"),
-  plot = gfap_fig,
-  device = "tiff",
-  width = 8,
-  height = 14,
-  units = "in",
-  dpi = 300,
-  compression = "lzw",
-  bg = "white"
-)
-
-ggsave(
-  filename = file.path(main_plot_dir, "NfL_plasma_CSF.tiff"),
-  plot = nfl_fig,
-  device = "tiff",
-  width = 8,
-  height = 14,
-  units = "in",
-  dpi = 300,
-  compression = "lzw",
-  bg = "white"
-)
+for (name in names(mri_figures)) {
+  ggsave(
+    filename = file.path(main_plot_dir, paste0(name, "_MRI_outcomes.tiff")),
+    plot = mri_figures[[name]],
+    device = "tiff",
+    width = 11.7, height = 8.3, units = "in", dpi = 300,
+    compression = "lzw", bg = "white"
+  )
+}
 ```
 
 
@@ -533,13 +748,15 @@ ggsave(
 ```{r}
 #Interaction function
 sleep_bp_interaction_model <- function(data, sleep_var, biomarker) {
+  extra_covars <- if (biomarker %in% c("hip_total", "wmh_log")) covars_mri else character(0)
+  
   interaction_covars <- c(
     "BP24h_dipper",
     "age",
     "sex",
     "bmi",
     "batch",
-    "medhx_diabetes_new",
+    "diabetes_meds",
     "depression_meds",
     "hypertensive_meds",
     "APOE_e4e4_carrier"
@@ -549,7 +766,8 @@ sleep_bp_interaction_model <- function(data, sleep_var, biomarker) {
     c(
       biomarker,
       sleep_var,
-      interaction_covars
+      interaction_covars,
+      extra_covars
     )
   )
 
@@ -584,10 +802,11 @@ sleep_bp_interaction_model <- function(data, sleep_var, biomarker) {
           bmi_term,
           "sex",
           "batch",
-          "medhx_diabetes_new",
+          "diabetes_meds",
           "depression_meds",
           "hypertensive_meds",
-          "APOE_e4e4_carrier"
+          "APOE_e4e4_carrier",
+          extra_covars
         ),
         collapse = " + "
       )
@@ -709,7 +928,7 @@ sleep_bp_interaction_model <- function(data, sleep_var, biomarker) {
     labs(
       x = x_label,
       y = y_label,
-      color = "BP dipping"
+      color = "BP Dipping"
     )
 
   ggsave(
@@ -767,7 +986,7 @@ write.csv(
   results_interaction,
   file.path(
     root_dir,
-    "Sleep_BP_dipping_Interactions.csv"
+    "Sleep_BP_dipping_Interactions_ER.csv"
   ),
   row.names = FALSE
 )
@@ -778,36 +997,61 @@ results_interaction
 
 # 8. BASE R HISTOGRAMS - ALL VARIABLES
 ```{r}
-# Dataframes with complete sleep and biomarker data
+all_vars <- unique(c(
+  sleep_predictors,
+  outcomes,
+  base_covariates,
+  apoe_predictor
+))
 
-plasma_outcomes <- c(
-  "log_ptau217_mean_conc_plasma",
-  "gfap_mean_conc_plasma",
-  "nfl_mean_conc_plasma"
+numeric_vars <- all_vars[sapply(df[, all_vars], is.numeric)]
+
+n_cols <- 4
+n_rows <- ceiling(length(numeric_vars) / n_cols)
+
+par(mfrow = c(n_rows, n_cols))
+par(mar = c(2, 2, 3, 1))
+
+for (var in numeric_vars) {
+  hist(
+    df[[var]],
+    main = var,
+    xlab = "",
+    ylab = "",
+    col = "steelblue",
+    border = "white",
+    breaks = 30,
+    cex.main = 0.8
+  )
+}
+
+par(mfrow = c(1, 1))
+
+png(
+  file.path(root_dir, "histograms_all_variables.png"),
+  width = 12,
+  height = 4 * n_rows,
+  units = "in",
+  res = 300
 )
 
-csf_outcomes <- c(
-  "log_ptau217_mean_conc_csf",
-  "nfl_mean_conc_csf",
-  "gfap_mean_conc_csf"
-)
+par(mfrow = c(n_rows, n_cols))
+par(mar = c(2, 2, 3, 1))
 
-
-# Plasma complete dataset
-df_plasma_complete <- df |>
-  dplyr::filter(
-    if_all(all_of(c(sleep_predictors, plasma_outcomes)), ~ !is.na(.))
+for (var in numeric_vars) {
+  hist(
+    df[[var]],
+    main = var,
+    xlab = "",
+    ylab = "",
+    col = "steelblue",
+    border = "white",
+    breaks = 30,
+    cex.main = 0.8
   )
+}
 
-
-# CSF complete dataset
-df_csf_complete <- df |>
-  dplyr::filter(
-    if_all(all_of(c(sleep_predictors, csf_outcomes)), ~ !is.na(.))
-  )
-
-
-# Histogram function
+dev.off()
 
 plot_histograms <- function(data, vars, cols = 4) {
   num_vars <- vars[sapply(data[, vars], is.numeric)]
@@ -832,131 +1076,7 @@ plot_histograms <- function(data, vars, cols = 4) {
   par(mfrow = c(1, 1))
 }
 
-
-# ---------------------------------------------------------
-# PLASMA DATA HISTOGRAMS
-# ---------------------------------------------------------
-
-plot_histograms(
-  df_plasma_complete,
-  sleep_predictors
-)
-
-plot_histograms(
-  df_plasma_complete,
-  plasma_outcomes
-)
-
-plot_histograms(
-  df_plasma_complete,
-  covars
-)
-
-
-# ---------------------------------------------------------
-# CSF DATA HISTOGRAMS
-# ---------------------------------------------------------
-
-plot_histograms(
-  df_csf_complete,
-  sleep_predictors
-)
-
-plot_histograms(
-  df_csf_complete,
-  csf_outcomes
-)
-
-plot_histograms(
-  df_csf_complete,
-  covars
-)
-
-# ---------------------------------------------------------
-# SAVE PLASMA HISTOGRAMS - ONE PAGE
-# ---------------------------------------------------------
-
-plasma_vars <- c(
-  sleep_predictors,
-  plasma_outcomes,
-  covars
-)
-
-plasma_num_vars <- plasma_vars[
-  sapply(df_plasma_complete[, plasma_vars], is.numeric)
-]
-
-n_cols <- 4
-n_rows <- ceiling(length(plasma_num_vars) / n_cols)
-
-
-png(
-  file.path(root_dir, "histograms_plasma_one_page.png"),
-  width = 12,
-  height = 4 * n_rows,
-  units = "in",
-  res = 300
-)
-
-par(mfrow = c(n_rows, n_cols))
-par(mar = c(2, 2, 3, 1))
-
-for (var in plasma_num_vars) {
-  hist(
-    df_plasma_complete[[var]],
-    main = var,
-    xlab = "",
-    ylab = "",
-    col = "steelblue",
-    border = "white",
-    breaks = 30,
-    cex.main = 0.8
-  )
-}
-
-dev.off()
-
-
-# ---------------------------------------------------------
-# SAVE CSF HISTOGRAMS - ONE PAGE
-# ---------------------------------------------------------
-
-csf_vars <- c(
-  sleep_predictors,
-  csf_outcomes,
-  covars
-)
-
-csf_num_vars <- csf_vars[
-  sapply(df_csf_complete[, csf_vars], is.numeric)
-]
-
-n_cols <- 4
-n_rows <- ceiling(length(csf_num_vars) / n_cols)
-
-
-png(
-  file.path(root_dir, "histograms_csf_one_page.png"),
-  width = 12,
-  height = 4 * n_rows,
-  units = "in",
-  res = 300
-)
-
-par(mfrow = c(n_rows, n_cols))
-par(mar = c(2, 2, 3, 1))
-
-for (var in csf_num_vars) {
-  hist(
-    df_csf_complete[[var]],
-    main = var,
-    xlab = "",
-    ylab = "",
-    col = "steelblue",
-    border = "white",
-    breaks = 30,
-    cex.main = 0.8
-  )
-}
-
-dev.off()
+plot_histograms(df, sleep_predictors)
+plot_histograms(df, outcomes)
+covariates <- unique(c(base_covariates, apoe_predictor))
+plot_histograms(df, covariates)
