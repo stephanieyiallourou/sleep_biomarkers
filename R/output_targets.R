@@ -1,0 +1,576 @@
+build_main_effect_plot <- function(
+  model_bundle,
+  x_probs,
+  outcome_plot_spec,
+  predictor_display_spec
+) {
+  selected_predictor <- model_bundle$sleep_predictor
+  selected_outcome <- model_bundle$outcome
+  outcome_display <- outcome_plot_spec[outcome == selected_outcome]
+  predictor_display <- predictor_display_spec[
+    sleep_predictor == selected_predictor
+  ]
+  x_limits <- quantile(
+    model_bundle$model_data[[selected_predictor]],
+    probs = x_probs,
+    na.rm = TRUE
+  )
+
+  plot <- plot_predictions(
+    model_bundle$full_model,
+    condition = selected_predictor
+  ) +
+    coord_cartesian(
+      xlim = x_limits,
+      ylim = outcome_display$y_limits[[1]],
+      expand = FALSE
+    ) +
+    theme_classic() +
+    labs(
+      title = NULL,
+      x = predictor_display$predictor_label,
+      y = outcome_display$outcome_label
+    )
+
+  list(
+    analysis_profile = model_bundle$analysis_profile,
+    sleep_predictor = selected_predictor,
+    outcome = selected_outcome,
+    plot = plot
+  )
+}
+
+add_result_display_fields <- function(
+  data,
+  outcome_plot_spec,
+  panel_display_spec,
+  predictor_display_spec
+) {
+  displayed <- merge(
+    copy(data),
+    predictor_display_spec,
+    by = "sleep_predictor",
+    all.x = TRUE,
+    sort = FALSE
+  )
+  displayed <- merge(
+    displayed,
+    outcome_plot_spec[, .(outcome, outcome_label)],
+    by = "outcome",
+    all.x = TRUE,
+    sort = FALSE
+  )
+  merge(
+    displayed,
+    panel_display_spec[, .(outcome, outcome_display_order)],
+    by = "outcome",
+    all.x = TRUE,
+    sort = FALSE
+  )
+}
+
+order_result_export <- function(data, metadata = FALSE) {
+  ordered <- copy(data)
+  if (metadata) {
+    setorderv(
+      ordered,
+      c(
+        "predictor_display_order",
+        "outcome_display_order"
+      )
+    )
+  } else {
+    setorderv(
+      ordered,
+      c(
+        "predictor_display_order",
+        "outcome_family",
+        "outcome_display_order",
+        "from_percentile",
+        "to_percentile",
+        "inference_type"
+      )
+    )
+  }
+  ordered[, c("predictor_display_order", "outcome_display_order") := NULL]
+  ordered[]
+}
+
+write_profile_results <- function(
+  profile,
+  results,
+  fdr_results,
+  metadata,
+  outcome_plot_spec,
+  panel_display_spec,
+  predictor_display_spec
+) {
+  output_directory <- file.path(
+    "outputs",
+    profile,
+    "results"
+  )
+  paths <- file.path(
+    output_directory,
+    c(
+      standard = "main_effects_standard.csv",
+      hc3 = "main_effects_hc3.csv",
+      hc3_fdr = "main_effects_hc3_fdr.csv",
+      metadata = "main_effect_model_metadata.csv"
+    )
+  )
+
+  standard_results <- results[
+    analysis_profile == profile & inference_type == "standard"
+  ]
+  hc3_results <- results[
+    analysis_profile == profile & inference_type == "hc3"
+  ]
+  hc3_fdr_results <- fdr_results[analysis_profile == profile]
+  model_metadata <- metadata[analysis_profile == profile]
+
+  standard_results <- add_result_display_fields(
+    standard_results,
+    outcome_plot_spec,
+    panel_display_spec,
+    predictor_display_spec
+  )
+  hc3_results <- add_result_display_fields(
+    hc3_results,
+    outcome_plot_spec,
+    panel_display_spec,
+    predictor_display_spec
+  )
+  hc3_fdr_results <- add_result_display_fields(
+    hc3_fdr_results,
+    outcome_plot_spec,
+    panel_display_spec,
+    predictor_display_spec
+  )
+  model_metadata <- add_result_display_fields(
+    model_metadata,
+    outcome_plot_spec,
+    panel_display_spec,
+    predictor_display_spec
+  )
+
+  dir.create(output_directory, recursive = TRUE, showWarnings = FALSE)
+  fwrite(order_result_export(standard_results), paths[["standard"]])
+  fwrite(order_result_export(hc3_results), paths[["hc3"]])
+  fwrite(order_result_export(hc3_fdr_results), paths[["hc3_fdr"]])
+  fwrite(
+    order_result_export(model_metadata, metadata = TRUE),
+    paths[["metadata"]]
+  )
+  unname(paths)
+}
+
+find_plot_bundle <- function(
+  plot_bundles,
+  analysis_profile,
+  sleep_predictor,
+  outcome
+) {
+  matches <- vapply(
+    plot_bundles,
+    function(bundle) {
+      identical(bundle$analysis_profile, analysis_profile) &&
+        identical(bundle$sleep_predictor, sleep_predictor) &&
+        identical(bundle$outcome, outcome)
+    },
+    logical(1)
+  )
+  plot_bundles[[which(matches)[[1]]]]
+}
+
+build_fluid_panel <- function(
+  plot_bundles,
+  analysis_profile,
+  sleep_predictor,
+  panel_display_spec
+) {
+  outcomes <- c(
+    "log_ptau217_mean_conc_plasma",
+    "log_ptau217_mean_conc_csf",
+    "gfap_mean_conc_plasma",
+    "gfap_mean_conc_csf",
+    "nfl_mean_conc_plasma",
+    "nfl_mean_conc_csf"
+  )
+  bundles <- lapply(
+    outcomes,
+    function(outcome) {
+      find_plot_bundle(
+        plot_bundles,
+        analysis_profile,
+        sleep_predictor,
+        outcome
+      )
+    }
+  )
+  rows <- list(
+    ggarrange(bundles[[1]]$plot, bundles[[2]]$plot, ncol = 2),
+    ggarrange(bundles[[3]]$plot, bundles[[4]]$plot, ncol = 2),
+    ggarrange(bundles[[5]]$plot, bundles[[6]]$plot, ncol = 2)
+  )
+  labels <- panel_display_spec[
+    match(outcomes[c(1, 3, 5)], panel_display_spec$outcome),
+    panel_label
+  ]
+  ggarrange(
+    plotlist = rows,
+    ncol = 1,
+    labels = labels
+  )
+}
+
+build_mri_panel <- function(
+  plot_bundles,
+  analysis_profile,
+  sleep_predictor,
+  panel_display_spec
+) {
+  outcomes <- c(
+    "hip_total",
+    "corTh_total",
+    "wmh_log",
+    "fw_global",
+    "bbbkw_global"
+  )
+  bundles <- lapply(
+    outcomes,
+    function(outcome) {
+      find_plot_bundle(
+        plot_bundles,
+        analysis_profile,
+        sleep_predictor,
+        outcome
+      )
+    }
+  )
+  labels <- panel_display_spec[
+    match(outcomes, panel_display_spec$outcome),
+    panel_label
+  ]
+  ggarrange(
+    plotlist = lapply(bundles, `[[`, "plot"),
+    ncol = 2,
+    nrow = 3,
+    labels = labels
+  )
+}
+
+save_composite_panel <- function(panel, path, settings) {
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  ggsave(
+    filename = path,
+    plot = panel,
+    device = "tiff",
+    width = settings$width,
+    height = settings$height,
+    units = settings$units,
+    dpi = settings$dpi,
+    compression = settings$compression,
+    bg = settings$background
+  )
+  path
+}
+
+write_profile_panels <- function(
+  profile,
+  sleep_predictors,
+  plot_bundles,
+  panel_display_spec,
+  settings
+) {
+  output_directory <- file.path(
+    "outputs",
+    profile,
+    "plots"
+  )
+  paths <- character()
+
+  for (sleep_predictor in sleep_predictors) {
+    fluid_panel <- build_fluid_panel(
+      plot_bundles,
+      profile,
+      sleep_predictor,
+      panel_display_spec
+    )
+    fluid_path <- file.path(
+      output_directory,
+      paste0(sleep_predictor, "_fluid_biomarkers.tiff")
+    )
+    paths <- c(
+      paths,
+      save_composite_panel(fluid_panel, fluid_path, settings)
+    )
+
+    if (profile == "er") {
+      mri_panel <- build_mri_panel(
+        plot_bundles,
+        profile,
+        sleep_predictor,
+        panel_display_spec
+      )
+      mri_path <- file.path(
+        output_directory,
+        paste0(sleep_predictor, "_mri_outcomes.tiff")
+      )
+      paths <- c(
+        paths,
+        save_composite_panel(mri_panel, mri_path, settings)
+      )
+    }
+  }
+
+  paths
+}
+
+output_targets <- list(
+  tar_target(
+    predictor_display_spec,
+    {
+      total_sleep_time_spec <- list(
+        sleep_predictor = "psg_tst",
+        predictor_label = "Total Sleep Time (min)",
+        predictor_display_order = 1
+      )
+      sleep_efficiency_spec <- list(
+        sleep_predictor = "psg_se",
+        predictor_label = "Sleep Efficiency (%)",
+        predictor_display_order = 2
+      )
+      n1_sleep_spec <- list(
+        sleep_predictor = "psg_n1_per",
+        predictor_label = "N1%",
+        predictor_display_order = 3
+      )
+      n2_sleep_spec <- list(
+        sleep_predictor = "psg_n2_per",
+        predictor_label = "N2%",
+        predictor_display_order = 4
+      )
+      n3_sleep_spec <- list(
+        sleep_predictor = "psg_n3_per",
+        predictor_label = "N3%",
+        predictor_display_order = 5
+      )
+      rem_sleep_spec <- list(
+        sleep_predictor = "psg_rem_per",
+        predictor_label = "REM%",
+        predictor_display_order = 6
+      )
+      wake_after_sleep_onset_spec <- list(
+        sleep_predictor = "psg_waso",
+        predictor_label = "Wake After Sleep Onset (min)",
+        predictor_display_order = 7
+      )
+
+      rbindlist(
+        list(
+          total_sleep_time_spec,
+          sleep_efficiency_spec,
+          n1_sleep_spec,
+          n2_sleep_spec,
+          n3_sleep_spec,
+          rem_sleep_spec,
+          wake_after_sleep_onset_spec
+        ),
+        use.names = TRUE
+      )
+    }
+  ),
+  tar_target(
+    outcome_plot_spec,
+    {
+      ptau_plasma_spec <- list(
+        outcome = "log_ptau217_mean_conc_plasma",
+        outcome_label = "pTau-217 (log, pg/mL)",
+        y_limits = list(c(lower = -1.6, upper = -0.8))
+      )
+      ptau_csf_spec <- list(
+        outcome = "log_ptau217_mean_conc_csf",
+        outcome_label = "CSF pTau-217 (log)",
+        y_limits = list(c(lower = 1.2, upper = 3.5))
+      )
+      gfap_plasma_spec <- list(
+        outcome = "gfap_mean_conc_plasma",
+        outcome_label = "GFAP (pg/mL)",
+        y_limits = list(c(lower = 50, upper = 125))
+      )
+      gfap_csf_spec <- list(
+        outcome = "gfap_mean_conc_csf",
+        outcome_label = "CSF GFAP",
+        y_limits = list(c(lower = 8000, upper = 24000))
+      )
+      nfl_plasma_spec <- list(
+        outcome = "nfl_mean_conc_plasma",
+        outcome_label = "NfL (pg/mL)",
+        y_limits = list(c(lower = 12, upper = 22))
+      )
+      nfl_csf_spec <- list(
+        outcome = "nfl_mean_conc_csf",
+        outcome_label = "CSF NfL",
+        y_limits = list(c(lower = 750, upper = 2500))
+      )
+      hippocampal_volume_spec <- list(
+        outcome = "hip_total",
+        outcome_label = "Total Hippocampal Volume (mm^3)",
+        y_limits = list(c(lower = 7000, upper = 9000))
+      )
+      cortical_thickness_spec <- list(
+        outcome = "corTh_total",
+        outcome_label = "Mean Cortical Thickness (mm^2)",
+        y_limits = list(c(lower = 2.2, upper = 2.8))
+      )
+      wmh_spec <- list(
+        outcome = "wmh_log",
+        outcome_label = "Total WMH Volume (log, mm^3)",
+        y_limits = list(c(lower = 4, upper = 9))
+      )
+      free_water_spec <- list(
+        outcome = "fw_global",
+        outcome_label = "Mean WM Free Water (volume fraction)",
+        y_limits = list(c(lower = 0.04, upper = 0.08))
+      )
+      bbb_water_exchange_spec <- list(
+        outcome = "bbbkw_global",
+        outcome_label = "Mean BBB Water Exchange rate (min^-1)",
+        y_limits = list(c(lower = 80, upper = 160))
+      )
+
+      rbindlist(
+        list(
+          ptau_plasma_spec,
+          ptau_csf_spec,
+          gfap_plasma_spec,
+          gfap_csf_spec,
+          nfl_plasma_spec,
+          nfl_csf_spec,
+          hippocampal_volume_spec,
+          cortical_thickness_spec,
+          wmh_spec,
+          free_water_spec,
+          bbb_water_exchange_spec
+        ),
+        use.names = TRUE
+      )
+    }
+  ),
+  tar_target(
+    panel_display_spec,
+    {
+      ptau_plasma_spec <- list(
+        outcome = "log_ptau217_mean_conc_plasma",
+        panel_label = "pTau217",
+        outcome_display_order = 1
+      )
+      ptau_csf_spec <- list(
+        outcome = "log_ptau217_mean_conc_csf",
+        panel_label = "pTau217",
+        outcome_display_order = 2
+      )
+      gfap_plasma_spec <- list(
+        outcome = "gfap_mean_conc_plasma",
+        panel_label = "GFAP",
+        outcome_display_order = 3
+      )
+      gfap_csf_spec <- list(
+        outcome = "gfap_mean_conc_csf",
+        panel_label = "GFAP",
+        outcome_display_order = 4
+      )
+      nfl_plasma_spec <- list(
+        outcome = "nfl_mean_conc_plasma",
+        panel_label = "NfL",
+        outcome_display_order = 5
+      )
+      nfl_csf_spec <- list(
+        outcome = "nfl_mean_conc_csf",
+        panel_label = "NfL",
+        outcome_display_order = 6
+      )
+      hippocampal_volume_spec <- list(
+        outcome = "hip_total",
+        panel_label = "Hippocampus",
+        outcome_display_order = 7
+      )
+      cortical_thickness_spec <- list(
+        outcome = "corTh_total",
+        panel_label = "Cortical Thickness",
+        outcome_display_order = 8
+      )
+      wmh_spec <- list(
+        outcome = "wmh_log",
+        panel_label = "WMH",
+        outcome_display_order = 9
+      )
+      free_water_spec <- list(
+        outcome = "fw_global",
+        panel_label = "Free Water",
+        outcome_display_order = 10
+      )
+      bbb_water_exchange_spec <- list(
+        outcome = "bbbkw_global",
+        panel_label = "BBB kW",
+        outcome_display_order = 11
+      )
+
+      rbindlist(
+        list(
+          ptau_plasma_spec,
+          ptau_csf_spec,
+          gfap_plasma_spec,
+          gfap_csf_spec,
+          nfl_plasma_spec,
+          nfl_csf_spec,
+          hippocampal_volume_spec,
+          cortical_thickness_spec,
+          wmh_spec,
+          free_water_spec,
+          bbb_water_exchange_spec
+        ),
+        use.names = TRUE
+      )
+    }
+  ),
+  tar_target(
+    main_effect_plot,
+    build_main_effect_plot(
+      main_effect_model,
+      plot_x_probs,
+      outcome_plot_spec,
+      predictor_display_spec
+    ),
+    pattern = map(main_effect_model),
+    iteration = "list"
+  ),
+  tar_target(main_effect_plots, main_effect_plot),
+  tar_target(
+    profile_result_files,
+    write_profile_results(
+      profile = profile_spec_branch$analysis_profile,
+      results = main_effect_results,
+      fdr_results = main_effect_fdr_results,
+      metadata = main_effect_model_metadata,
+      outcome_plot_spec = outcome_plot_spec,
+      panel_display_spec = panel_display_spec,
+      predictor_display_spec = predictor_display_spec
+    ),
+    pattern = map(profile_spec_branch),
+    format = "file"
+  ),
+  tar_target(
+    profile_panel_files,
+    write_profile_panels(
+      profile = profile_spec_branch$analysis_profile,
+      sleep_predictors = sleep_predictors,
+      plot_bundles = main_effect_plots,
+      panel_display_spec = panel_display_spec,
+      settings = plot_export_settings
+    ),
+    pattern = map(profile_spec_branch),
+    format = "file"
+  )
+)

@@ -1,0 +1,69 @@
+# Researcher-facing exploratory outputs.
+# This module is disabled by default in _targets.R.
+
+save_histogram_page <- function(
+  data,
+  sleep_predictors,
+  model_outcome_spec,
+  base_covariates,
+  columns = 4
+) {
+  profile <- data$analysis_profile[[1]]
+  profile_outcomes <- model_outcome_spec[
+    analysis_profile == profile,
+    outcome
+  ]
+  variables <- unique(c(
+    sleep_predictors,
+    profile_outcomes,
+    base_covariates
+  ))
+  numeric_variables <- variables[
+    vapply(data[, ..variables], is.numeric, logical(1))
+  ]
+  rows <- ceiling(length(numeric_variables) / columns)
+  path <- file.path(
+    "outputs",
+    "exploration",
+    profile,
+    "histograms_all_variables.png"
+  )
+
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  png(
+    path,
+    width = 12,
+    height = 4 * rows,
+    units = "in",
+    res = 300
+  )
+  on.exit(dev.off(), add = TRUE)
+  par(mfrow = c(rows, columns), mar = c(2, 2, 3, 1))
+  for (variable in numeric_variables) {
+    hist(
+      data[[variable]],
+      main = variable,
+      xlab = "",
+      ylab = "",
+      col = "steelblue",
+      border = "white",
+      breaks = 30,
+      cex.main = 0.8
+    )
+  }
+  path
+}
+
+exploration_targets <- list(
+  tar_target(
+    exploration_histogram_file,
+    save_histogram_page(
+      data = prepared_profile_data,
+      sleep_predictors = sleep_predictors,
+      model_outcome_spec = model_outcome_spec,
+      base_covariates = base_covariates
+    ),
+    pattern = map(prepared_profile_data),
+    format = "file"
+  )
+)

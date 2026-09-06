@@ -37,6 +37,7 @@
             sjPlot
             sandwich
             lmtest
+            parallelly
             languageserver
           ];
         in
@@ -47,6 +48,7 @@
               pkgs.R
               pkgs.quarto
               pkgs.radian
+              pkgs.air-formatter
             ] ++ rPackages;
           };
         });

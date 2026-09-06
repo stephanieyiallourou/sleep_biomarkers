@@ -1,12 +1,13 @@
 library(targets)
 library(crew)
 library(dotenv)
+library(parallelly)
 
-dotenv::load_dot_env()
+load_dot_env()
 
 root_dir <- Sys.getenv("SLEEP_BIOMARKER_DIR")
 biomarker_file_path <- Sys.getenv("SLEEP_BIOMARKER_BATCH_FILE")
-ncpus <- as.numeric(Sys.getenv("NCPUS"))
+ncpus <- availableCores() - 1
 
 Sys.setenv(
   R_DATATABLE_NUM_THREADS = 1,
@@ -17,29 +18,25 @@ Sys.setenv(
 
 tar_option_set(
   packages = c(
-    "broom",
     "data.table",
-    "dplyr",
+    "rms",
+    "marginaleffects",
     "ggplot2",
     "ggpubr",
-    "marginaleffects",
-    "readr",
-    "rms",
-    "tidyr"
+    "sandwich",
+    "lmtest"
   ),
   controller = crew_controller_local(workers = ncpus),
-  format = "qs",
-  seed = 20260803
+  format = "qs"
 )
 
-source("constant_targets.R")
-source("data_targets.R")
-source("analysis_targets.R")
-source("output_targets.R")
+tar_source()
 
 list(
   constant_targets,
   data_targets,
   analysis_targets,
   output_targets
+  # , interaction_targets
+  # , exploration_targets
 )

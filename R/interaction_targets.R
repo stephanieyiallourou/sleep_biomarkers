@@ -1,94 +1,6 @@
-make_rcs_term <- function(data, var, probs = c(0.1, 0.5, 0.9)) {
-  knots <- unique(stats::quantile(data[[var]], probs = probs, na.rm = TRUE))
-
-  if (length(knots) >= 3L) {
-    paste0("rcs(", var, ", c(", paste0(knots, collapse = ","), "))")
-  } else {
-    var
-  }
-}
-
-fit_main_effect <- function(data, spec, covars, var_labels, y_limits) {
-  sleep_var <- spec$sleep_var[[1L]]
-  biomarker <- spec$biomarker[[1L]]
-  vars_needed <- unique(c(biomarker, sleep_var, covars))
-  model_data <- tidyr::drop_na(data, dplyr::all_of(vars_needed))
-  n_excluded_missing <- nrow(data) - nrow(model_data)
-
-  sleep_term <- make_rcs_term(model_data, sleep_var)
-  age_term <- make_rcs_term(model_data, "age")
-  bmi_term <- make_rcs_term(model_data, "bmi")
-  adjustment_terms <- c(
-    age_term,
-    bmi_term,
-    "sex",
-    "batch",
-    "medhx_diabetes_new",
-    "depression_meds",
-    "hypertensive_meds",
-    "APOE_e4e4_carrier"
-  )
-
-  full_formula <- stats::as.formula(paste(
-    biomarker,
-    "~",
-    paste(c(sleep_term, adjustment_terms), collapse = " + ")
-  ))
-  reduced_formula <- stats::as.formula(paste(
-    biomarker,
-    "~",
-    paste(adjustment_terms, collapse = " + ")
-  ))
-  model <- stats::lm(full_formula, data = model_data)
-  reduced_model <- stats::lm(reduced_formula, data = model_data)
-  sleep_p <- stats::anova(reduced_model, model)$`Pr(>F)`[[2L]]
-  quartiles <- stats::quantile(
-    model_data[[sleep_var]],
-    c(0.25, 0.75),
-    na.rm = TRUE
-  )
-
-  result <- suppressWarnings(
-    marginaleffects::avg_comparisons(
-      model,
-      variables = stats::setNames(list(quartiles), sleep_var),
-      newdata = model_data
-    )
-  ) |>
-    tibble::as_tibble() |>
-    dplyr::mutate(
-      predictor = sleep_var,
-      outcome = biomarker,
-      spline_p = sleep_p,
-      contrast = paste0(sleep_var, " (75th vs 25th percentile)"),
-      n_total = nrow(model_data),
-      n_excluded_missing = n_excluded_missing
-    )
-
-  x_limits <- stats::quantile(
-    model_data[[sleep_var]],
-    probs = c(0.03, 0.97),
-    na.rm = TRUE
-  )
-  plot <- marginaleffects::plot_predictions(model, condition = sleep_var) +
-    ggplot2::coord_cartesian(
-      xlim = x_limits,
-      ylim = y_limits[[biomarker]],
-      expand = FALSE
-    ) +
-    ggplot2::theme_classic() +
-    ggplot2::labs(
-      x = unname(var_labels[[sleep_var]]),
-      y = unname(var_labels[[biomarker]])
-    )
-
-  list(
-    predictor = sleep_var,
-    outcome = biomarker,
-    result = result,
-    plot = plot
-  )
-}
+# Deferred interaction analysis.
+# This module preserves the pre-refactor implementation for later modernization.
+# Its target list remains excluded from the pipeline list in _targets.R.
 
 fit_interaction <- function(data, spec, var_labels) {
   sleep_var <- spec$sleep_var[[1L]]
@@ -102,7 +14,7 @@ fit_interaction <- function(data, spec, var_labels) {
     "medhx_diabetes_new",
     "depression_meds",
     "hypertensive_meds",
-    "APOE_e4e4_carrier"
+    "APOE_e4_carrier"
   )
   vars_needed <- unique(c(biomarker, sleep_var, interaction_covars))
   model_data <- tidyr::drop_na(data, dplyr::all_of(vars_needed))
@@ -125,7 +37,7 @@ fit_interaction <- function(data, spec, var_labels) {
         "medhx_diabetes_new",
         "depression_meds",
         "hypertensive_meds",
-        "APOE_e4e4_carrier"
+        "APOE_e4_carrier"
       ),
       collapse = " + "
     )
@@ -210,25 +122,57 @@ fit_interaction <- function(data, spec, var_labels) {
   )
 }
 
-analysis_targets <- list(
-  tar_target(
-    model_spec,
-    split(
-      tidyr::expand_grid(sleep_var = sleep_predictors, biomarker = outcomes),
-      seq_len(length(sleep_predictors) * length(outcomes))
-    ),
-    iteration = "list"
-  ),
-  tar_target(
-    main_effect_analysis,
-    fit_main_effect(analysis_data, model_spec, covars, var_labels, y_limits),
-    pattern = map(model_spec),
-    iteration = "list"
-  ),
+save_interaction_plot <- function(analysis, directory, suffix) {
+  dir.create(directory, showWarnings = FALSE, recursive = TRUE)
+  path <- file.path(
+    directory,
+    paste0(analysis$predictor, "_", analysis$outcome, suffix)
+  )
+  ggplot2::ggsave(
+    filename = path,
+    plot = analysis$plot,
+    width = 6,
+    height = 4,
+    units = "in",
+    dpi = 300,
+    bg = "white"
+  )
+  path
+}
+
+write_interaction_results <- function(analyses, path) {
+  results <- dplyr::bind_rows(lapply(analyses, `[[`, "result"))
+  utils::write.csv(results, path, row.names = FALSE)
+  path
+}
+
+interaction_targets <- list(
   tar_target(
     interaction_analysis,
     fit_interaction(analysis_data, model_spec, var_labels),
     pattern = map(model_spec),
     iteration = "list"
+  ),
+  tar_target(
+    interaction_plot_dir,
+    file.path("Sleep_BP_Interaction_Plots")
+  ),
+  tar_target(
+    interaction_plot_file,
+    save_interaction_plot(
+      interaction_analysis,
+      interaction_plot_dir,
+      "_BP_interaction.tiff"
+    ),
+    pattern = map(interaction_analysis),
+    format = "file"
+  ),
+  tar_target(
+    interaction_results_file,
+    write_interaction_results(
+      interaction_analysis,
+      file.path("Sleep_BP_dipping_Interactions.csv")
+    ),
+    format = "file"
   )
 )
