@@ -1,4 +1,4 @@
-build_prediction_grid <- function(model_bundle, grid_settings) {
+build_prediction_grid <- function(model_bundle, grid_settings, group_by = NULL) {
   sleep_predictor <- model_bundle$sleep_predictor
   sleep_values <- model_bundle$model_data[[sleep_predictor]]
   grid_values <- seq(
@@ -7,17 +7,33 @@ build_prediction_grid <- function(model_bundle, grid_settings) {
     length.out = grid_settings$n_points
   )
 
-  as.data.table(do.call(
-    marginaleffects::datagrid,
-    c(
-      list(
-        model = model_bundle$full_model,
-        newdata = copy(model_bundle$model_data),
-        grid_type = grid_settings$grid_type
-      ),
-      setNames(list(grid_values), sleep_predictor)
-    )
+  # Start with one row of representative covariate values.
+  reference_row <- as.data.table(marginaleffects::datagrid(
+    model = model_bundle$full_model,
+    newdata = copy(model_bundle$model_data),
+    grid_type = grid_settings$grid_type
   ))
+  sleep_grid <- reference_row[rep(1L, length(grid_values))]
+  # Parentheses assign to the column whose name is stored in sleep_predictor.
+  sleep_grid[, (sleep_predictor) := grid_values]
+
+  if (is.null(group_by)) {
+    prediction_grid <- sleep_grid
+  } else {
+    observed_groups <- droplevels(model_bundle$model_data[[group_by]])
+    group_levels <- levels(observed_groups)
+    group_grids <- list()
+    for (selected_group in group_levels) {
+      group_grid <- copy(sleep_grid)
+      group_grid[, (group_by) := factor(selected_group, levels = group_levels)]
+      group_grids[[selected_group]] <- group_grid
+    }
+    prediction_grid <- rbindlist(group_grids, use.names = TRUE)
+  }
+
+  # Repeated reference rows need distinct prediction-row identifiers.
+  prediction_grid[, rowid := seq_len(.N)]
+  prediction_grid[]
 }
 
 calculate_plot_predictions <- function(
@@ -32,12 +48,14 @@ calculate_plot_predictions <- function(
     vcov = NULL
   ))
 
+  sleep_predictor <- model_bundle$sleep_predictor
+  sleep_values <- model_bundle$model_data[[sleep_predictor]]
   list(
     analysis_profile = model_bundle$analysis_profile,
-    sleep_predictor = model_bundle$sleep_predictor,
+    sleep_predictor = sleep_predictor,
     outcome = model_bundle$outcome,
     predictions = prediction_data,
-    sleep_values = model_bundle$model_data[[model_bundle$sleep_predictor]]
+    sleep_values = sleep_values
   )
 }
 
@@ -117,24 +135,16 @@ add_result_display_fields <- function(
 order_result_export <- function(data, metadata = FALSE) {
   ordered <- copy(data)
   if (metadata) {
-    setorderv(
-      ordered,
-      c(
-        "predictor_display_order",
-        "outcome_display_order"
-      )
-    )
+    setorder(ordered, predictor_display_order, outcome_display_order)
   } else {
-    setorderv(
+    setorder(
       ordered,
-      c(
-        "predictor_display_order",
-        "outcome_family",
-        "outcome_display_order",
-        "from_percentile",
-        "to_percentile",
-        "inference_type"
-      )
+      predictor_display_order,
+      outcome_family,
+      outcome_display_order,
+      from_percentile,
+      to_percentile,
+      inference_type
     )
   }
   ordered[, c("predictor_display_order", "outcome_display_order") := NULL]
@@ -227,16 +237,16 @@ find_plot_bundle <- function(
   sleep_predictor,
   outcome
 ) {
-  matches <- vapply(
-    plot_bundles,
-    function(bundle) {
+  for (bundle in plot_bundles) {
+    if (
       identical(bundle$analysis_profile, analysis_profile) &&
         identical(bundle$sleep_predictor, sleep_predictor) &&
         identical(bundle$outcome, outcome)
-    },
-    logical(1)
-  )
-  plot_bundles[[which(matches)[[1]]]]
+    ) {
+      return(bundle)
+    }
+  }
+  stop("No plot found for ", analysis_profile, "/", sleep_predictor, "/", outcome)
 }
 
 build_fluid_panel <- function(
@@ -246,33 +256,30 @@ build_fluid_panel <- function(
   panel_display_spec
 ) {
   outcomes <- c(
-    "log_ptau217_mean_conc_plasma",
-    "log_ptau217_mean_conc_csf",
-    "gfap_mean_conc_plasma",
-    "gfap_mean_conc_csf",
-    "nfl_mean_conc_plasma",
-    "nfl_mean_conc_csf"
+    ptau_plasma = "log_ptau217_mean_conc_plasma",
+    ptau_csf = "log_ptau217_mean_conc_csf",
+    gfap_plasma = "gfap_mean_conc_plasma",
+    gfap_csf = "gfap_mean_conc_csf",
+    nfl_plasma = "nfl_mean_conc_plasma",
+    nfl_csf = "nfl_mean_conc_csf"
   )
-  bundles <- lapply(
-    outcomes,
-    function(outcome) {
-      find_plot_bundle(
-        plot_bundles = plot_bundles,
-        analysis_profile = analysis_profile,
-        sleep_predictor = sleep_predictor,
-        outcome = outcome
-      )
-    }
-  )
+  plots <- list()
+  for (plot_name in names(outcomes)) {
+    plots[[plot_name]] <- find_plot_bundle(
+      plot_bundles = plot_bundles,
+      analysis_profile = analysis_profile,
+      sleep_predictor = sleep_predictor,
+      outcome = outcomes[[plot_name]]
+    )
+  }
   rows <- list(
-    ggarrange(bundles[[1]]$plot, bundles[[2]]$plot, ncol = 2),
-    ggarrange(bundles[[3]]$plot, bundles[[4]]$plot, ncol = 2),
-    ggarrange(bundles[[5]]$plot, bundles[[6]]$plot, ncol = 2)
+    ggarrange(plots$ptau_plasma$plot, plots$ptau_csf$plot, ncol = 2),
+    ggarrange(plots$gfap_plasma$plot, plots$gfap_csf$plot, ncol = 2),
+    ggarrange(plots$nfl_plasma$plot, plots$nfl_csf$plot, ncol = 2)
   )
-  labels <- panel_display_spec[
-    match(outcomes[c(1, 3, 5)], panel_display_spec$outcome),
-    panel_label
-  ]
+  row_label_outcomes <- outcomes[c("ptau_plasma", "gfap_plasma", "nfl_plasma")]
+  label_rows <- match(row_label_outcomes, panel_display_spec$outcome)
+  labels <- panel_display_spec[label_rows, panel_label]
   ggarrange(
     plotlist = rows,
     ncol = 1,
@@ -293,23 +300,22 @@ build_mri_panel <- function(
     "fw_global",
     "bbbkw_global"
   )
-  bundles <- lapply(
-    outcomes,
-    function(outcome) {
-      find_plot_bundle(
-        plot_bundles = plot_bundles,
-        analysis_profile = analysis_profile,
-        sleep_predictor = sleep_predictor,
-        outcome = outcome
-      )
-    }
-  )
-  labels <- panel_display_spec[
-    match(outcomes, panel_display_spec$outcome),
-    panel_label
-  ]
+  bundles <- list()
+  for (selected_outcome in outcomes) {
+    bundles[[selected_outcome]] <- find_plot_bundle(
+      plot_bundles = plot_bundles,
+      analysis_profile = analysis_profile,
+      sleep_predictor = sleep_predictor,
+      outcome = selected_outcome
+    )
+  }
+  label_rows <- match(outcomes, panel_display_spec$outcome)
+  labels <- panel_display_spec[label_rows, panel_label]
+  plots <- lapply(bundles, function(bundle) {
+    bundle$plot
+  })
   ggarrange(
-    plotlist = lapply(bundles, `[[`, "plot"),
+    plotlist = plots,
     ncol = 2,
     nrow = 3,
     labels = labels
@@ -337,13 +343,9 @@ write_profile_panels <- function(
   sleep_predictors,
   plot_bundles,
   panel_display_spec,
-  settings
+  settings,
+  output_directory
 ) {
-  output_directory <- file.path(
-    "outputs",
-    analysis_profile,
-    "plots"
-  )
   paths <- character()
 
   for (sleep_predictor in sleep_predictors) {
@@ -655,7 +657,10 @@ output_targets <- list(
       sleep_predictors = sleep_predictors,
       plot_bundles = main_effect_plot,
       panel_display_spec = panel_display_spec,
-      settings = plot_export_settings
+      settings = plot_export_settings,
+      output_directory = file.path(
+        "outputs", profile_spec_branch$analysis_profile, "plots"
+      )
     ),
     pattern = map(profile_spec_branch),
     format = "file"
