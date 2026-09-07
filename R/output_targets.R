@@ -127,14 +127,15 @@ write_profile_results <- function(
     selected_profile,
     "results"
   )
-  paths <- file.path(
-    output_directory,
-    c(
-      standard = "main_effects_standard.csv",
-      hc3 = "main_effects_hc3.csv",
-      hc3_fdr = "main_effects_hc3_fdr.csv",
-      metadata = "main_effect_model_metadata.csv"
-    )
+  filenames <- c(
+    standard = "main_effects_standard.csv",
+    hc3 = "main_effects_hc3.csv",
+    hc3_fdr = "main_effects_hc3_fdr.csv",
+    metadata = "main_effect_model_metadata.csv"
+  )
+  paths <- setNames(
+    file.path(output_directory, filenames),
+    names(filenames)
   )
 
   standard_results <- prepare_result_export(

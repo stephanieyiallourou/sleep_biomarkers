@@ -3,12 +3,16 @@ library(crew)
 library(dotenv)
 library(parallelly)
 
+# These variables are ones that could be different on different machines
+# So we store them in the .env file which is NOT tracked by git and load them
 load_dot_env()
-
 root_dir <- Sys.getenv("SLEEP_BIOMARKER_DIR")
 biomarker_file_path <- Sys.getenv("SLEEP_BIOMARKER_BATCH_FILE")
+# Use all but one CPU core to run the analysis
 ncpus <- availableCores() - 1
 
+# The targets pipeline runs in parallel, so we need to ensure that nothing
+# inside the pipeline runs in parallel
 Sys.setenv(
   R_DATATABLE_NUM_THREADS = 1,
   OMP_NUM_THREADS = 1,
@@ -16,6 +20,7 @@ Sys.setenv(
   OPENBLAS_NUM_THREADS = 1
 )
 
+#These packages will be available in every target
 tar_option_set(
   packages = c(
     "data.table",
@@ -30,8 +35,10 @@ tar_option_set(
   format = "qs"
 )
 
+# This loads all the scripts under the R/ folder
 tar_source()
 
+# This is the whole pipeline, each of these sub lists come from R/
 list(
   constant_targets,
   data_targets,
