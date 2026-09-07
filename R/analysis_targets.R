@@ -51,14 +51,14 @@ fit_main_effect <- function(
   )
 
   sleep_term <- make_rcs_term(
-    sleep_predictor,
-    spline_knots[[sleep_predictor]]
+    variable = sleep_predictor,
+    knots = spline_knots[[sleep_predictor]]
   )
   adjustment_terms <- vapply(
     base_covariates,
     function(variable) {
       if (variable %in% spline_covariates) {
-        make_rcs_term(variable, spline_knots[[variable]])
+        make_rcs_term(variable = variable, knots = spline_knots[[variable]])
       } else {
         variable
       }
@@ -68,10 +68,13 @@ fit_main_effect <- function(
   adjustment_terms <- c(adjustment_terms, extra_covars)
 
   full_formula <- make_model_formula(
-    outcome,
-    c(sleep_term, adjustment_terms)
+    outcome = outcome,
+    terms = c(sleep_term, adjustment_terms)
   )
-  reduced_formula <- make_model_formula(outcome, adjustment_terms)
+  reduced_formula <- make_model_formula(
+    outcome = outcome,
+    terms = adjustment_terms
+  )
 
   list(
     full_model = lm(full_formula, data = model_data),
@@ -168,7 +171,7 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
 
   rows <- lapply(
     c("standard", "hc3"),
-    function(inference_type) {
+    function(selected_inference_type) {
       rbindlist(
         lapply(
           seq_len(nrow(contrasts)),
@@ -179,32 +182,38 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
               sleep_predictor = sleep_predictor,
               from_value = contrasts$from_value[[index]],
               to_value = contrasts$to_value[[index]],
-              inference_type = inference_type
+              inference_type = selected_inference_type
             )
-            data.table(
+            result <- copy(statistics)
+            result[, `:=`(
               analysis_profile = model_bundle$analysis_profile,
-              sleep_predictor = sleep_predictor,
+              sleep_predictor = model_bundle$sleep_predictor,
               outcome = model_bundle$outcome,
               contrast = contrasts$contrast[[index]],
-              inference_type = inference_type,
+              inference_type = selected_inference_type,
               from_percentile = contrasts$from_percentile[[index]],
               to_percentile = contrasts$to_percentile[[index]],
               from_value = contrasts$from_value[[index]],
               to_value = contrasts$to_value[[index]],
-              estimate = statistics$estimate[[1]],
-              std_error = statistics$std_error[[1]],
-              statistic = statistics$statistic[[1]],
-              p_value = statistics$p_value[[1]],
-              conf_low = statistics$conf_low[[1]],
-              conf_high = statistics$conf_high[[1]],
-              overall_spline_p = if (inference_type == "standard") {
+              overall_spline_p = if (selected_inference_type == "standard") {
                 standard_spline_p
               } else {
                 hc3_spline_p
               },
               n_complete = model_bundle$n_complete,
               n_excluded_missing = model_bundle$n_excluded_missing
+            )]
+            setcolorder(
+              result,
+              c(
+                "analysis_profile", "sleep_predictor", "outcome",
+                "contrast", "inference_type",
+                "from_percentile", "to_percentile", "from_value", "to_value",
+                names(statistics),
+                "overall_spline_p", "n_complete", "n_excluded_missing"
+              )
             )
+            result[]
           }
         ),
         use.names = TRUE
@@ -342,10 +351,10 @@ analysis_targets <- list(
   tar_target(
     main_effect_model,
     {
-      profile <- model_spec_branch$analysis_profile
+      selected_profile <- model_spec_branch$analysis_profile
       fit_main_effect(
-        data = prepared_analysis_data[analysis_profile == profile],
-        analysis_profile = profile,
+        data = prepared_analysis_data[analysis_profile == selected_profile],
+        analysis_profile = selected_profile,
         sleep_predictor = model_spec_branch$sleep_predictor,
         outcome = model_spec_branch$outcome,
         extra_covars = model_spec_branch$extra_covars[[1]],
@@ -359,12 +368,15 @@ analysis_targets <- list(
   ),
   tar_target(
     main_effect_result,
-    extract_main_effect_results(main_effect_model, contrast_probs),
+    extract_main_effect_results(
+      model_bundle = main_effect_model,
+      contrast_probs = contrast_probs
+    ),
     pattern = map(main_effect_model),
     iteration = "list"
   ),
   tar_target(
-    main_effect_metadata,
+    main_effect_model_metadata,
     extract_main_effect_metadata(main_effect_model),
     pattern = map(main_effect_model),
     iteration = "list"
@@ -380,9 +392,9 @@ analysis_targets <- list(
     )
   ),
   tar_target(
-    main_effect_model_metadata,
+    main_effect_model_metadata_table,
     merge(
-      rbindlist(main_effect_metadata, use.names = TRUE),
+      rbindlist(main_effect_model_metadata, use.names = TRUE),
       outcome_result_spec,
       by = "outcome",
       all.x = TRUE,

@@ -96,8 +96,24 @@ order_result_export <- function(data, metadata = FALSE) {
   ordered[]
 }
 
+prepare_result_export <- function(
+  data,
+  outcome_plot_spec,
+  panel_display_spec,
+  predictor_display_spec,
+  metadata = FALSE
+) {
+  displayed <- add_result_display_fields(
+    data = data,
+    outcome_plot_spec = outcome_plot_spec,
+    panel_display_spec = panel_display_spec,
+    predictor_display_spec = predictor_display_spec
+  )
+  order_result_export(data = displayed, metadata = metadata)
+}
+
 write_profile_results <- function(
-  profile,
+  analysis_profile,
   results,
   fdr_results,
   metadata,
@@ -105,9 +121,10 @@ write_profile_results <- function(
   panel_display_spec,
   predictor_display_spec
 ) {
+  selected_profile <- analysis_profile
   output_directory <- file.path(
     "outputs",
-    profile,
+    selected_profile,
     "results"
   )
   paths <- file.path(
@@ -120,48 +137,41 @@ write_profile_results <- function(
     )
   )
 
-  standard_results <- results[
-    analysis_profile == profile & inference_type == "standard"
-  ]
-  hc3_results <- results[
-    analysis_profile == profile & inference_type == "hc3"
-  ]
-  hc3_fdr_results <- fdr_results[analysis_profile == profile]
-  model_metadata <- metadata[analysis_profile == profile]
-
-  standard_results <- add_result_display_fields(
-    standard_results,
-    outcome_plot_spec,
-    panel_display_spec,
-    predictor_display_spec
+  standard_results <- prepare_result_export(
+    data = results[
+      analysis_profile == selected_profile & inference_type == "standard"
+    ],
+    outcome_plot_spec = outcome_plot_spec,
+    panel_display_spec = panel_display_spec,
+    predictor_display_spec = predictor_display_spec
   )
-  hc3_results <- add_result_display_fields(
-    hc3_results,
-    outcome_plot_spec,
-    panel_display_spec,
-    predictor_display_spec
+  hc3_results <- prepare_result_export(
+    data = results[
+      analysis_profile == selected_profile & inference_type == "hc3"
+    ],
+    outcome_plot_spec = outcome_plot_spec,
+    panel_display_spec = panel_display_spec,
+    predictor_display_spec = predictor_display_spec
   )
-  hc3_fdr_results <- add_result_display_fields(
-    hc3_fdr_results,
-    outcome_plot_spec,
-    panel_display_spec,
-    predictor_display_spec
+  hc3_fdr_results <- prepare_result_export(
+    data = fdr_results[analysis_profile == selected_profile],
+    outcome_plot_spec = outcome_plot_spec,
+    panel_display_spec = panel_display_spec,
+    predictor_display_spec = predictor_display_spec
   )
-  model_metadata <- add_result_display_fields(
-    model_metadata,
-    outcome_plot_spec,
-    panel_display_spec,
-    predictor_display_spec
+  model_metadata <- prepare_result_export(
+    data = metadata[analysis_profile == selected_profile],
+    outcome_plot_spec = outcome_plot_spec,
+    panel_display_spec = panel_display_spec,
+    predictor_display_spec = predictor_display_spec,
+    metadata = TRUE
   )
 
   dir.create(output_directory, recursive = TRUE, showWarnings = FALSE)
-  fwrite(order_result_export(standard_results), paths[["standard"]])
-  fwrite(order_result_export(hc3_results), paths[["hc3"]])
-  fwrite(order_result_export(hc3_fdr_results), paths[["hc3_fdr"]])
-  fwrite(
-    order_result_export(model_metadata, metadata = TRUE),
-    paths[["metadata"]]
-  )
+  fwrite(standard_results, paths[["standard"]])
+  fwrite(hc3_results, paths[["hc3"]])
+  fwrite(hc3_fdr_results, paths[["hc3_fdr"]])
+  fwrite(model_metadata, paths[["metadata"]])
   unname(paths)
 }
 
@@ -201,10 +211,10 @@ build_fluid_panel <- function(
     outcomes,
     function(outcome) {
       find_plot_bundle(
-        plot_bundles,
-        analysis_profile,
-        sleep_predictor,
-        outcome
+        plot_bundles = plot_bundles,
+        analysis_profile = analysis_profile,
+        sleep_predictor = sleep_predictor,
+        outcome = outcome
       )
     }
   )
@@ -241,10 +251,10 @@ build_mri_panel <- function(
     outcomes,
     function(outcome) {
       find_plot_bundle(
-        plot_bundles,
-        analysis_profile,
-        sleep_predictor,
-        outcome
+        plot_bundles = plot_bundles,
+        analysis_profile = analysis_profile,
+        sleep_predictor = sleep_predictor,
+        outcome = outcome
       )
     }
   )
@@ -277,7 +287,7 @@ save_composite_panel <- function(panel, path, settings) {
 }
 
 write_profile_panels <- function(
-  profile,
+  analysis_profile,
   sleep_predictors,
   plot_bundles,
   panel_display_spec,
@@ -285,17 +295,17 @@ write_profile_panels <- function(
 ) {
   output_directory <- file.path(
     "outputs",
-    profile,
+    analysis_profile,
     "plots"
   )
   paths <- character()
 
   for (sleep_predictor in sleep_predictors) {
     fluid_panel <- build_fluid_panel(
-      plot_bundles,
-      profile,
-      sleep_predictor,
-      panel_display_spec
+      plot_bundles = plot_bundles,
+      analysis_profile = analysis_profile,
+      sleep_predictor = sleep_predictor,
+      panel_display_spec = panel_display_spec
     )
     fluid_path <- file.path(
       output_directory,
@@ -303,15 +313,19 @@ write_profile_panels <- function(
     )
     paths <- c(
       paths,
-      save_composite_panel(fluid_panel, fluid_path, settings)
+      save_composite_panel(
+        panel = fluid_panel,
+        path = fluid_path,
+        settings = settings
+      )
     )
 
-    if (profile == "er") {
+    if (analysis_profile == "er") {
       mri_panel <- build_mri_panel(
-        plot_bundles,
-        profile,
-        sleep_predictor,
-        panel_display_spec
+        plot_bundles = plot_bundles,
+        analysis_profile = analysis_profile,
+        sleep_predictor = sleep_predictor,
+        panel_display_spec = panel_display_spec
       )
       mri_path <- file.path(
         output_directory,
@@ -319,7 +333,11 @@ write_profile_panels <- function(
       )
       paths <- c(
         paths,
-        save_composite_panel(mri_panel, mri_path, settings)
+        save_composite_panel(
+          panel = mri_panel,
+          path = mri_path,
+          settings = settings
+        )
       )
     }
   }
@@ -538,22 +556,21 @@ output_targets <- list(
   tar_target(
     main_effect_plot,
     build_main_effect_plot(
-      main_effect_model,
-      plot_x_probs,
-      outcome_plot_spec,
-      predictor_display_spec
+      model_bundle = main_effect_model,
+      x_probs = plot_x_probs,
+      outcome_plot_spec = outcome_plot_spec,
+      predictor_display_spec = predictor_display_spec
     ),
     pattern = map(main_effect_model),
     iteration = "list"
   ),
-  tar_target(main_effect_plots, main_effect_plot),
   tar_target(
     profile_result_files,
     write_profile_results(
-      profile = profile_spec_branch$analysis_profile,
+      analysis_profile = profile_spec_branch$analysis_profile,
       results = main_effect_results,
       fdr_results = main_effect_fdr_results,
-      metadata = main_effect_model_metadata,
+      metadata = main_effect_model_metadata_table,
       outcome_plot_spec = outcome_plot_spec,
       panel_display_spec = panel_display_spec,
       predictor_display_spec = predictor_display_spec
@@ -564,9 +581,9 @@ output_targets <- list(
   tar_target(
     profile_panel_files,
     write_profile_panels(
-      profile = profile_spec_branch$analysis_profile,
+      analysis_profile = profile_spec_branch$analysis_profile,
       sleep_predictors = sleep_predictors,
-      plot_bundles = main_effect_plots,
+      plot_bundles = main_effect_plot,
       panel_display_spec = panel_display_spec,
       settings = plot_export_settings
     ),
