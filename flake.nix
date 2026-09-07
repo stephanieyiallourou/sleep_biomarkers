@@ -13,6 +13,7 @@
           pkgs = nixpkgs.legacyPackages.${system};
           rPackages = with pkgs.rPackages; [
             targets
+            visNetwork
             crew
             tarchetypes
             qs2
