@@ -293,20 +293,20 @@ interaction_targets <- list(
   tar_target(
     interaction_model,
     {
-      selected_profile <- model_spec_branch$analysis_profile
+      selected_profile <- model_spec$analysis_profile
       fit_interaction(
         data = prepared_analysis_data[analysis_profile == selected_profile],
         analysis_profile = selected_profile,
-        sleep_predictor = model_spec_branch$sleep_predictor,
-        outcome = model_spec_branch$outcome,
-        extra_covars = model_spec_branch$extra_covars[[1]],
+        sleep_predictor = model_spec$sleep_predictor,
+        outcome = model_spec$outcome,
+        extra_covars = model_spec$extra_covars[[1]],
         base_covariates = base_covariates,
         spline_covariates = spline_covariates,
         knot_probs = rcs_knot_probs,
         moderator = interaction_moderator
       )
     },
-    pattern = map(model_spec_branch),
+    pattern = map(model_spec),
     iteration = "list"
   ),
   tar_target(
@@ -390,32 +390,32 @@ interaction_targets <- list(
   tar_target(
     interaction_result_files,
     write_interaction_results(
-      analysis_profile = profile_spec_branch$analysis_profile,
+      analysis_profile = profile_config$analysis_profile,
       results = interaction_results,
       metadata = interaction_model_metadata_table,
       outcome_plot_spec = outcome_plot_spec,
       panel_display_spec = panel_display_spec,
       predictor_display_spec = predictor_display_spec
     ),
-    pattern = map(profile_spec_branch),
+    pattern = map(profile_config),
     format = "file"
   ),
   tar_target(
     interaction_panel_files,
     write_profile_panels(
-      analysis_profile = profile_spec_branch$analysis_profile,
+      analysis_profile = profile_config$analysis_profile,
       sleep_predictors = sleep_predictors,
       plot_bundles = interaction_plot,
       panel_display_spec = panel_display_spec,
       settings = plot_export_settings,
       output_directory = file.path(
         "outputs",
-        profile_spec_branch$analysis_profile,
+        profile_config$analysis_profile,
         "interactions",
         "plots"
       )
     ),
-    pattern = map(profile_spec_branch),
+    pattern = map(profile_config),
     format = "file"
   )
 )

@@ -4,7 +4,7 @@
 
 - Use `data.table` for tabular data throughout the pipeline and prefer idiomatic `data.table` operations. Model objects, plots, and other non-tabular objects should retain their appropriate types.
 - Prioritise readability and a straightforward pipeline over defensive programming. This pipeline targets a known dataset: assume its agreed structure rather than adding verbose type checks, missing-field checks, fallback paths, or graceful recovery. Let unexpected problems error so they can be fixed. This does not prohibit scientifically specified missing-data handling or quality-control exclusions.
-- Use dynamic `targets` branching only; do not generate static branches.
+- Use dynamic `targets` branching only; do not generate static branches. Branch directly over rows of a `data.table` specification with the default `iteration = "vector"`; use `iteration = "list"` only when a target genuinely returns or needs to aggregate list objects, not to turn a table into row branches.
 - Define analysis configuration, specifications, and variations in targets and branch over them. Avoid global configuration variables and hidden dependencies; pass required inputs explicitly to helper functions.
 
 ## Pipeline structure

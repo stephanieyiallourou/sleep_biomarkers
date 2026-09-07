@@ -408,26 +408,21 @@ analysis_targets <- list(
     }
   ),
   tar_target(
-    model_spec_branch,
-    split(model_spec, seq_len(nrow(model_spec))),
-    iteration = "list"
-  ),
-  tar_target(
     main_effect_model,
     {
-      selected_profile <- model_spec_branch$analysis_profile
+      selected_profile <- model_spec$analysis_profile
       fit_main_effect(
         data = prepared_analysis_data[analysis_profile == selected_profile],
         analysis_profile = selected_profile,
-        sleep_predictor = model_spec_branch$sleep_predictor,
-        outcome = model_spec_branch$outcome,
-        extra_covars = model_spec_branch$extra_covars[[1]],
+        sleep_predictor = model_spec$sleep_predictor,
+        outcome = model_spec$outcome,
+        extra_covars = model_spec$extra_covars[[1]],
         base_covariates = base_covariates,
         spline_covariates = spline_covariates,
         knot_probs = rcs_knot_probs
       )
     },
-    pattern = map(model_spec_branch),
+    pattern = map(model_spec),
     iteration = "list"
   ),
   tar_target(

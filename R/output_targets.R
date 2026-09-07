@@ -650,7 +650,7 @@ output_targets <- list(
   tar_target(
     profile_result_files,
     write_profile_results(
-      analysis_profile = profile_spec_branch$analysis_profile,
+      analysis_profile = profile_config$analysis_profile,
       results = main_effect_results,
       fdr_results = main_effect_fdr_results,
       metadata = main_effect_model_metadata_table,
@@ -658,24 +658,24 @@ output_targets <- list(
       panel_display_spec = panel_display_spec,
       predictor_display_spec = predictor_display_spec
     ),
-    pattern = map(profile_spec_branch),
+    pattern = map(profile_config),
     format = "file"
   ),
   tar_target(
     profile_panel_files,
     write_profile_panels(
-      analysis_profile = profile_spec_branch$analysis_profile,
+      analysis_profile = profile_config$analysis_profile,
       sleep_predictors = sleep_predictors,
       plot_bundles = main_effect_plot,
       panel_display_spec = panel_display_spec,
       settings = plot_export_settings,
       output_directory = file.path(
         "outputs",
-        profile_spec_branch$analysis_profile,
+        profile_config$analysis_profile,
         "plots"
       )
     ),
-    pattern = map(profile_spec_branch),
+    pattern = map(profile_config),
     format = "file"
   )
 )

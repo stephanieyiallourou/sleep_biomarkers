@@ -88,18 +88,13 @@ data_targets <- list(
     )
   ),
   tar_target(
-    profile_spec_branch,
-    split(profile_config, seq_len(nrow(profile_config))),
-    iteration = "list"
-  ),
-  tar_target(
     prepared_profile_data,
     prepare_profile_data(
       data = shared_analysis_data,
-      profile_spec = profile_spec_branch,
+      profile_spec = profile_config,
       model_outcome_spec = model_outcome_spec
     ),
-    pattern = map(profile_spec_branch),
+    pattern = map(profile_config),
     iteration = "list"
   ),
   tar_target(
