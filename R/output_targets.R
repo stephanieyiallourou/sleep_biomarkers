@@ -1,25 +1,70 @@
-build_main_effect_plot <- function(
+build_prediction_grid <- function(model_bundle, grid_settings) {
+  sleep_predictor <- model_bundle$sleep_predictor
+  sleep_values <- model_bundle$model_data[[sleep_predictor]]
+  grid_values <- seq(
+    min(sleep_values),
+    max(sleep_values),
+    length.out = grid_settings$n_points
+  )
+
+  as.data.table(do.call(
+    marginaleffects::datagrid,
+    c(
+      list(
+        model = model_bundle$full_model,
+        newdata = copy(model_bundle$model_data),
+        grid_type = grid_settings$grid_type
+      ),
+      setNames(list(grid_values), sleep_predictor)
+    )
+  ))
+}
+
+calculate_plot_predictions <- function(
   model_bundle,
+  prediction_grid,
+  conf_level
+) {
+  prediction_data <- as.data.table(marginaleffects::predictions(
+    model_bundle$full_model,
+    newdata = copy(prediction_grid),
+    conf_level = conf_level,
+    vcov = NULL
+  ))
+
+  list(
+    analysis_profile = model_bundle$analysis_profile,
+    sleep_predictor = model_bundle$sleep_predictor,
+    outcome = model_bundle$outcome,
+    predictions = prediction_data,
+    sleep_values = model_bundle$model_data[[model_bundle$sleep_predictor]]
+  )
+}
+
+build_main_effect_plot <- function(
+  prediction_bundle,
   x_probs,
   outcome_plot_spec,
   predictor_display_spec
 ) {
-  selected_predictor <- model_bundle$sleep_predictor
-  selected_outcome <- model_bundle$outcome
+  selected_predictor <- prediction_bundle$sleep_predictor
+  selected_outcome <- prediction_bundle$outcome
   outcome_display <- outcome_plot_spec[outcome == selected_outcome]
   predictor_display <- predictor_display_spec[
     sleep_predictor == selected_predictor
   ]
   x_limits <- quantile(
-    model_bundle$model_data[[selected_predictor]],
+    prediction_bundle$sleep_values,
     probs = x_probs,
     na.rm = TRUE
   )
 
-  plot <- plot_predictions(
-    model_bundle$full_model,
-    condition = selected_predictor
+  plot <- ggplot(
+    prediction_bundle$predictions,
+    aes(x = .data[[selected_predictor]], y = estimate)
   ) +
+    geom_ribbon(aes(ymin = conf.low, ymax = conf.high), alpha = 0.1) +
+    geom_line() +
     coord_cartesian(
       xlim = x_limits,
       ylim = outcome_display$y_limits[[1]],
@@ -33,7 +78,7 @@ build_main_effect_plot <- function(
     )
 
   list(
-    analysis_profile = model_bundle$analysis_profile,
+    analysis_profile = prediction_bundle$analysis_profile,
     sleep_predictor = selected_predictor,
     outcome = selected_outcome,
     plot = plot
@@ -348,6 +393,11 @@ write_profile_panels <- function(
 
 output_targets <- list(
   tar_target(
+    plot_grid_settings,
+    list(n_points = 50L, grid_type = "mean_or_mode")
+  ),
+  tar_target(plot_conf_level, 0.95),
+  tar_target(
     predictor_display_spec,
     {
       total_sleep_time_spec <- list(
@@ -555,14 +605,33 @@ output_targets <- list(
     }
   ),
   tar_target(
+    main_effect_prediction_grid,
+    build_prediction_grid(
+      model_bundle = main_effect_model,
+      grid_settings = plot_grid_settings
+    ),
+    pattern = map(main_effect_model),
+    iteration = "list"
+  ),
+  tar_target(
+    main_effect_prediction,
+    calculate_plot_predictions(
+      model_bundle = main_effect_model,
+      prediction_grid = main_effect_prediction_grid,
+      conf_level = plot_conf_level
+    ),
+    pattern = map(main_effect_model, main_effect_prediction_grid),
+    iteration = "list"
+  ),
+  tar_target(
     main_effect_plot,
     build_main_effect_plot(
-      model_bundle = main_effect_model,
+      prediction_bundle = main_effect_prediction,
       x_probs = plot_x_probs,
       outcome_plot_spec = outcome_plot_spec,
       predictor_display_spec = predictor_display_spec
     ),
-    pattern = map(main_effect_model),
+    pattern = map(main_effect_prediction),
     iteration = "list"
   ),
   tar_target(
