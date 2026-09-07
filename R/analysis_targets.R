@@ -31,7 +31,7 @@ prepare_model_inputs <- function(
   # The .. prefix selects columns named in vars_needed, not a column called vars_needed.
   required_data <- data[, ..vars_needed]
   complete_rows <- complete.cases(required_data)
-  model_data <- data[complete_rows]
+  model_data <- data[complete_rows, ..vars_needed]
   n_complete <- nrow(model_data)
   n_excluded_missing <- nrow(data) - n_complete
 
