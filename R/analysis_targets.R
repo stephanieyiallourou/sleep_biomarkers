@@ -170,7 +170,13 @@ extract_comparison <- function(
     c("std_error", "p_value", "conf_low", "conf_high")
   )
   result_columns <- c(
-    by, "estimate", "std_error", "statistic", "p_value", "conf_low", "conf_high"
+    by,
+    "estimate",
+    "std_error",
+    "statistic",
+    "p_value",
+    "conf_low",
+    "conf_high"
   )
   comparison[, ..result_columns]
 }
@@ -256,13 +262,24 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
         n_complete = model_bundle$n_complete,
         n_excluded_missing = model_bundle$n_excluded_missing
       )]
-      setcolorder(result, c(
-        "analysis_profile", "sleep_predictor", "outcome",
-        "contrast", "inference_type",
-        "from_percentile", "to_percentile", "from_value", "to_value",
-        names(statistics),
-        "overall_spline_p", "n_complete", "n_excluded_missing"
-      ))
+      setcolorder(
+        result,
+        c(
+          "analysis_profile",
+          "sleep_predictor",
+          "outcome",
+          "contrast",
+          "inference_type",
+          "from_percentile",
+          "to_percentile",
+          "from_value",
+          "to_value",
+          names(statistics),
+          "overall_spline_p",
+          "n_complete",
+          "n_excluded_missing"
+        )
+      )
       results[[result_index]] <- result
       result_index <- result_index + 1L
     }
@@ -377,10 +394,16 @@ analysis_targets <- list(
         }
       }
       spec <- rbindlist(specifications, use.names = TRUE)
-      setcolorder(spec, c(
-        "analysis_profile", "sleep_predictor", "outcome",
-        "extra_covars", "qc_excluded_subject_ids"
-      ))
+      setcolorder(
+        spec,
+        c(
+          "analysis_profile",
+          "sleep_predictor",
+          "outcome",
+          "extra_covars",
+          "qc_excluded_subject_ids"
+        )
+      )
       spec[]
     }
   ),

@@ -1,4 +1,8 @@
-build_prediction_grid <- function(model_bundle, grid_settings, group_by = NULL) {
+build_prediction_grid <- function(
+  model_bundle,
+  grid_settings,
+  group_by = NULL
+) {
   sleep_predictor <- model_bundle$sleep_predictor
   sleep_values <- model_bundle$model_data[[sleep_predictor]]
   grid_values <- seq(
@@ -246,7 +250,14 @@ find_plot_bundle <- function(
       return(bundle)
     }
   }
-  stop("No plot found for ", analysis_profile, "/", sleep_predictor, "/", outcome)
+  stop(
+    "No plot found for ",
+    analysis_profile,
+    "/",
+    sleep_predictor,
+    "/",
+    outcome
+  )
 }
 
 build_fluid_panel <- function(
@@ -659,7 +670,9 @@ output_targets <- list(
       panel_display_spec = panel_display_spec,
       settings = plot_export_settings,
       output_directory = file.path(
-        "outputs", profile_spec_branch$analysis_profile, "plots"
+        "outputs",
+        profile_spec_branch$analysis_profile,
+        "plots"
       )
     ),
     pattern = map(profile_spec_branch),

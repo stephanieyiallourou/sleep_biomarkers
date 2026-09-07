@@ -139,13 +139,32 @@ extract_interaction_results <- function(model_bundle, contrast_probs) {
         n_excluded_missing = model_bundle$n_excluded_missing
       )]
       setorder(result, subgroup)
-      setcolorder(result, c(
-        "analysis_profile", "sleep_predictor", "outcome", "moderator",
-        "subgroup", "contrast", "inference_type",
-        "from_percentile", "to_percentile", "from_value", "to_value",
-        "estimate", "std_error", "statistic", "p_value", "conf_low", "conf_high",
-        "interaction_p", "n_complete", "n_excluded_missing", "n_subgroup"
-      ))
+      setcolorder(
+        result,
+        c(
+          "analysis_profile",
+          "sleep_predictor",
+          "outcome",
+          "moderator",
+          "subgroup",
+          "contrast",
+          "inference_type",
+          "from_percentile",
+          "to_percentile",
+          "from_value",
+          "to_value",
+          "estimate",
+          "std_error",
+          "statistic",
+          "p_value",
+          "conf_low",
+          "conf_high",
+          "interaction_p",
+          "n_complete",
+          "n_excluded_missing",
+          "n_subgroup"
+        )
+      )
       results[[result_index]] <- result
       result_index <- result_index + 1L
     }
@@ -226,7 +245,10 @@ write_interaction_results <- function(
 ) {
   selected_profile <- analysis_profile
   output_directory <- file.path(
-    "outputs", selected_profile, "interactions", "results"
+    "outputs",
+    selected_profile,
+    "interactions",
+    "results"
   )
   filenames <- c(
     standard = "interaction_effects_standard.csv",
@@ -387,7 +409,10 @@ interaction_targets <- list(
       panel_display_spec = panel_display_spec,
       settings = plot_export_settings,
       output_directory = file.path(
-        "outputs", profile_spec_branch$analysis_profile, "interactions", "plots"
+        "outputs",
+        profile_spec_branch$analysis_profile,
+        "interactions",
+        "plots"
       )
     ),
     pattern = map(profile_spec_branch),
