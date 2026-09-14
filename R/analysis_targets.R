@@ -304,30 +304,6 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
   rbindlist(results, use.names = TRUE)
 }
 
-extract_model_metadata <- function(model_bundle) {
-  predictor <- model_bundle$predictor
-  predictor_knots <- model_bundle$spline_knots[[predictor]]
-  age_knots <- model_bundle$spline_knots[["age"]]
-  bmi_knots <- model_bundle$spline_knots[["bmi"]]
-
-  data.table(
-    analysis_profile = model_bundle$analysis_profile,
-    predictor = predictor,
-    outcome = model_bundle$outcome,
-    predictor_knot_1 = predictor_knots[[1]],
-    predictor_knot_2 = predictor_knots[[2]],
-    predictor_knot_3 = predictor_knots[[3]],
-    age_knot_1 = age_knots[[1]],
-    age_knot_2 = age_knots[[2]],
-    age_knot_3 = age_knots[[3]],
-    bmi_knot_1 = bmi_knots[[1]],
-    bmi_knot_2 = bmi_knots[[2]],
-    bmi_knot_3 = bmi_knots[[3]],
-    n_complete = model_bundle$n_complete,
-    n_excluded_missing = model_bundle$n_excluded_missing
-  )
-}
-
 analysis_targets <- list(
   tar_target(
     model_spec,
@@ -392,25 +368,9 @@ analysis_targets <- list(
     iteration = "list"
   ),
   tar_target(
-    main_effect_model_metadata,
-    extract_model_metadata(main_effect_model),
-    pattern = map(main_effect_model),
-    iteration = "list"
-  ),
-  tar_target(
     main_effect_results,
     merge(
       rbindlist(main_effect_result, use.names = TRUE),
-      outcome_settings[, .(outcome, outcome_family)],
-      by = "outcome",
-      all.x = TRUE,
-      sort = FALSE
-    )
-  ),
-  tar_target(
-    main_effect_model_metadata_table,
-    merge(
-      rbindlist(main_effect_model_metadata, use.names = TRUE),
       outcome_settings[, .(outcome, outcome_family)],
       by = "outcome",
       all.x = TRUE,

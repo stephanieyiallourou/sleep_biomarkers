@@ -238,7 +238,6 @@ build_interaction_plot <- function(
 write_interaction_results <- function(
   analysis_profile,
   results,
-  metadata,
   outcome_settings,
   predictor_display_spec
 ) {
@@ -251,8 +250,7 @@ write_interaction_results <- function(
   )
   filenames <- c(
     standard = "interaction_effects_standard.csv",
-    hc3 = "interaction_effects_hc3.csv",
-    metadata = "interaction_model_metadata.csv"
+    hc3 = "interaction_effects_hc3.csv"
   )
   paths <- setNames(file.path(output_directory, filenames), names(filenames))
   standard_results <- prepare_result_export(
@@ -269,16 +267,10 @@ write_interaction_results <- function(
     outcome_settings = outcome_settings,
     predictor_display_spec = predictor_display_spec
   )
-  model_metadata <- prepare_result_export(
-    data = metadata[analysis_profile == selected_profile],
-    outcome_settings = outcome_settings,
-    predictor_display_spec = predictor_display_spec
-  )
 
   dir.create(output_directory, recursive = TRUE, showWarnings = FALSE)
   fwrite(standard_results, paths[["standard"]])
   fwrite(hc3_results, paths[["hc3"]])
-  fwrite(model_metadata, paths[["metadata"]])
   unname(paths)
 }
 
@@ -314,29 +306,9 @@ interaction_targets <- list(
     iteration = "list"
   ),
   tar_target(
-    interaction_model_metadata,
-    {
-      metadata <- extract_model_metadata(interaction_model)
-      metadata[, moderator := interaction_model$moderator]
-      metadata[]
-    },
-    pattern = map(interaction_model),
-    iteration = "list"
-  ),
-  tar_target(
     interaction_results,
     merge(
       rbindlist(interaction_result, use.names = TRUE),
-      outcome_settings[, .(outcome, outcome_family)],
-      by = "outcome",
-      all.x = TRUE,
-      sort = FALSE
-    )
-  ),
-  tar_target(
-    interaction_model_metadata_table,
-    merge(
-      rbindlist(interaction_model_metadata, use.names = TRUE),
       outcome_settings[, .(outcome, outcome_family)],
       by = "outcome",
       all.x = TRUE,
@@ -387,7 +359,6 @@ interaction_targets <- list(
     write_interaction_results(
       analysis_profile = profile_config$analysis_profile,
       results = interaction_results,
-      metadata = interaction_model_metadata_table,
       outcome_settings = outcome_settings,
       predictor_display_spec = predictor_display_spec
     ),

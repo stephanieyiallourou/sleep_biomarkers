@@ -132,7 +132,6 @@ write_profile_results <- function(
   analysis_profile,
   results,
   fdr_results,
-  metadata,
   outcome_settings,
   predictor_display_spec
 ) {
@@ -145,8 +144,7 @@ write_profile_results <- function(
   filenames <- c(
     standard = "main_effects_standard.csv",
     hc3 = "main_effects_hc3.csv",
-    hc3_fdr = "main_effects_hc3_fdr.csv",
-    metadata = "main_effect_model_metadata.csv"
+    hc3_fdr = "main_effects_hc3_fdr.csv"
   )
   paths <- setNames(
     file.path(output_directory, filenames),
@@ -172,17 +170,11 @@ write_profile_results <- function(
     outcome_settings = outcome_settings,
     predictor_display_spec = predictor_display_spec
   )
-  model_metadata <- prepare_result_export(
-    data = metadata[analysis_profile == selected_profile],
-    outcome_settings = outcome_settings,
-    predictor_display_spec = predictor_display_spec
-  )
 
   dir.create(output_directory, recursive = TRUE, showWarnings = FALSE)
   fwrite(standard_results, paths[["standard"]])
   fwrite(hc3_results, paths[["hc3"]])
   fwrite(hc3_fdr_results, paths[["hc3_fdr"]])
-  fwrite(model_metadata, paths[["metadata"]])
   unname(paths)
 }
 
@@ -392,7 +384,6 @@ output_targets <- list(
       analysis_profile = profile_config$analysis_profile,
       results = main_effect_results,
       fdr_results = main_effect_fdr_results,
-      metadata = main_effect_model_metadata_table,
       outcome_settings = outcome_settings,
       predictor_display_spec = predictor_display_spec
     ),
