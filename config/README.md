@@ -31,7 +31,7 @@ Edit `outcome_settings.csv` with one row per outcome:
 
 Within each panel, CSV row order determines placement: left-to-right in two columns, then top-to-bottom. Fluid panels use the first outcome's `panel_label` for each pair; MRI panels label individual plots. An odd number of outcomes leaves the final slot empty. To reorder plots, move their CSV rows; explicit row/column fields are not needed.
 
-Panels are selected from each profile–predictor's modelled outcomes, not its profile name. The configuration is assumed to provide all plots needed for each selected panel; there is no separate completeness check. The two existing panel styles and filename suffixes remain defined in R.
+Each individual plot target returns one table row with its profile, predictor, outcome, and a plot list-column. Panel exports filter this aggregated table by profile and predictor, select panel membership from the available outcomes, and match plots to CSV row order. They do not need a separate model-specification lookup. The configuration is assumed to provide all plots needed for each selected panel; there is no separate completeness check. The two existing panel styles and filename suffixes remain defined in R; their builders receive only ordered plots and labels.
 
 Quote labels containing commas, as in `"pTau-217 (log, pg/mL)"`. This file is tracked by `targets` and read into one `outcome_settings` target used directly by results, plots, and exports. Display edits may re-trigger downstream FDR processing, but not model fitting.
 

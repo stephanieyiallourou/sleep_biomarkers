@@ -227,11 +227,11 @@ build_interaction_plot <- function(
       fill = moderator_label
     )
 
-  list(
+  data.table(
     analysis_profile = prediction_bundle$analysis_profile,
     predictor = selected_predictor,
     outcome = selected_outcome,
-    plot = plot
+    plot = list(plot)
   )
 }
 
@@ -352,8 +352,7 @@ interaction_targets <- list(
       outcome_settings = outcome_settings,
       predictor_display_spec = predictor_display_spec
     ),
-    pattern = map(interaction_prediction),
-    iteration = "list"
+    pattern = map(interaction_prediction)
   ),
   tar_target(
     interaction_result_files,
@@ -371,8 +370,7 @@ interaction_targets <- list(
     interaction_panel_files,
     write_profile_panels(
       analysis_profile = profile_config$analysis_profile,
-      model_spec = model_spec,
-      plot_bundles = interaction_plot,
+      plot_table = interaction_plot,
       outcome_settings = outcome_settings,
       settings = plot_export_settings,
       output_directory = file.path(

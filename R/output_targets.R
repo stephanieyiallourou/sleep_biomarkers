@@ -99,11 +99,11 @@ build_main_effect_plot <- function(
       y = outcome_display$outcome_label
     )
 
-  list(
+  data.table(
     analysis_profile = prediction_bundle$analysis_profile,
     predictor = selected_predictor,
     outcome = selected_outcome,
-    plot = plot
+    plot = list(plot)
   )
 }
 
@@ -179,80 +179,26 @@ write_profile_results <- function(
   unname(paths)
 }
 
-find_plot_bundle <- function(
-  plot_bundles,
-  analysis_profile,
-  predictor,
-  outcome
-) {
-  for (bundle in plot_bundles) {
-    if (
-      identical(bundle$analysis_profile, analysis_profile) &&
-        identical(bundle$predictor, predictor) &&
-        identical(bundle$outcome, outcome)
-    ) {
-      return(bundle)
-    }
-  }
-  stop(
-    "No plot found for ",
-    analysis_profile,
-    "/",
-    predictor,
-    "/",
-    outcome
-  )
-}
-
-build_fluid_panel <- function(
-  plot_bundles,
-  analysis_profile,
-  predictor,
-  outcome_settings
-) {
-  panel_spec <- outcome_settings[panel == "fluid"]
-  plots <- lapply(panel_spec$outcome, function(selected_outcome) {
-    find_plot_bundle(
-      plot_bundles = plot_bundles,
-      analysis_profile = analysis_profile,
-      predictor = predictor,
-      outcome = selected_outcome
-    )$plot
-  })
+build_fluid_panel <- function(plots, labels) {
   # CSV order fills each row left-to-right, then moves to the next row.
   row_starts <- seq.int(1L, length(plots), by = 2L)
   rows <- lapply(row_starts, function(first) {
     last <- min(first + 1L, length(plots))
     ggarrange(plotlist = plots[first:last], ncol = 2, nrow = 1)
   })
-  labels <- panel_spec[row_starts, panel_label]
   ggarrange(
     plotlist = rows,
     ncol = 1,
-    labels = labels
+    labels = labels[row_starts]
   )
 }
 
-build_mri_panel <- function(
-  plot_bundles,
-  analysis_profile,
-  predictor,
-  outcome_settings
-) {
-  panel_spec <- outcome_settings[panel == "mri"]
-  plots <- lapply(panel_spec$outcome, function(selected_outcome) {
-    find_plot_bundle(
-      plot_bundles = plot_bundles,
-      analysis_profile = analysis_profile,
-      predictor = predictor,
-      outcome = selected_outcome
-    )$plot
-  })
+build_mri_panel <- function(plots, labels) {
   ggarrange(
     plotlist = plots,
     ncol = 2,
     nrow = ceiling(length(plots) / 2),
-    labels = panel_spec$panel_label
+    labels = labels
   )
 }
 
@@ -274,21 +220,26 @@ save_composite_panel <- function(panel, path, settings) {
 
 write_profile_panels <- function(
   analysis_profile,
-  model_spec,
-  plot_bundles,
+  plot_table,
   outcome_settings,
   settings,
   output_directory
 ) {
   paths <- character()
   selected_profile <- analysis_profile
-  profile_models <- model_spec[analysis_profile == selected_profile]
+  profile_plots <- plot_table[analysis_profile == selected_profile]
 
-  for (selected_predictor in unique(profile_models$predictor)) {
-    model_outcomes <- profile_models[predictor == selected_predictor, outcome]
-    panels <- unique(outcome_settings[outcome %in% model_outcomes, panel])
+  for (selected_predictor in unique(profile_plots$predictor)) {
+    predictor_plots <- profile_plots[predictor == selected_predictor]
+    panels <- unique(
+      outcome_settings[outcome %in% predictor_plots$outcome, panel]
+    )
 
     for (selected_panel in panels) {
+      panel_spec <- outcome_settings[panel == selected_panel]
+      panel_plots <- predictor_plots[
+        match(panel_spec$outcome, predictor_plots$outcome)
+      ]
       # The two builders retain their distinct labelling styles and filenames.
       panel_builder <- switch(
         selected_panel,
@@ -301,10 +252,8 @@ write_profile_panels <- function(
         mri = "_mri_outcomes.tiff"
       )
       composite_panel <- panel_builder(
-        plot_bundles = plot_bundles,
-        analysis_profile = selected_profile,
-        predictor = selected_predictor,
-        outcome_settings = outcome_settings
+        plots = panel_plots$plot,
+        labels = panel_spec$panel_label
       )
       path <- file.path(output_directory, paste0(selected_predictor, suffix))
       paths <- c(
@@ -349,8 +298,7 @@ output_targets <- list(
       outcome_settings = outcome_settings,
       predictor_display_spec = predictor_display_spec
     ),
-    pattern = map(main_effect_prediction),
-    iteration = "list"
+    pattern = map(main_effect_prediction)
   ),
   tar_target(
     profile_result_files,
@@ -369,8 +317,7 @@ output_targets <- list(
     profile_panel_files,
     write_profile_panels(
       analysis_profile = profile_config$analysis_profile,
-      model_spec = model_spec,
-      plot_bundles = main_effect_plot,
+      plot_table = main_effect_plot,
       outcome_settings = outcome_settings,
       settings = plot_export_settings,
       output_directory = file.path(
