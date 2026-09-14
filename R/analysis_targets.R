@@ -281,23 +281,21 @@ analysis_targets <- list(
     model_spec,
     {
       specifications <- list()
-      specification_index <- 1
-      # Keep predictor order, excluding variables already used for adjustment.
       for (outcome_index in seq_len(nrow(model_outcome_spec))) {
         outcome_spec <- model_outcome_spec[
           outcome_index,
           .(analysis_profile, outcome, extra_covariates)
         ]
+        # Keep predictor order, excluding variables already used for adjustment.
         eligible_predictors <- setdiff(
           predictors,
           outcome_spec$extra_covariates[[1]]
         )
-        for (selected_predictor in eligible_predictors) {
-          specification <- copy(outcome_spec)
-          specification[, predictor := selected_predictor]
-          specifications[[specification_index]] <- specification
-          specification_index <- specification_index + 1L
-        }
+        specification <- outcome_spec[
+          rep(1L, length(eligible_predictors))
+        ]
+        specification[, predictor := eligible_predictors]
+        specifications[[outcome_index]] <- specification
       }
       spec <- rbindlist(specifications, use.names = TRUE)
       setcolorder(
