@@ -210,7 +210,19 @@ constant_targets <- list(
           mri_cortical_thickness_spec,
           mri_wmh_spec,
           mri_free_water_spec,
-          mri_bbb_water_exchange_spec
+          mri_bbb_water_exchange_spec,
+          tst_sens_ptau_plasma_spec,
+          tst_sens_ptau_csf_spec,
+          tst_sens_gfap_plasma_spec,
+          tst_sens_gfap_csf_spec,
+          tst_sens_nfl_plasma_spec,
+          tst_sens_nfl_csf_spec,
+          ahi_sens_ptau_plasma_spec,
+          ahi_sens_ptau_csf_spec,
+          ahi_sens_gfap_plasma_spec,
+          ahi_sens_gfap_csf_spec,
+          ahi_sens_nfl_plasma_spec,
+          ahi_sens_nfl_csf_spec
         ),
         use.names = TRUE
       )
@@ -568,5 +580,5 @@ constant_targets <- list(
       compression = "lzw",
       background = "white"
     )
-  ),
+  )
 )
