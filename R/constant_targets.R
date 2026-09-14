@@ -3,6 +3,81 @@ constant_targets <- list(
   tar_target(
     model_outcome_spec,
     {
+      # TST
+      tst_sens_ptau_plasma_spec <- list(
+        analysis_profile = "tst_sensitivity",
+        outcome = "log_ptau217_mean_conc_plasma",
+        extra_covars = list("psg_tst"),
+        qc_excluded_subject_ids = list(numeric())
+      )
+      tst_sens_ptau_csf_spec <- list(
+        analysis_profile = "tst_sensitivity",
+        outcome = "log_ptau217_mean_conc_csf",
+        extra_covars = list("psg_tst"),
+        qc_excluded_subject_ids = list(numeric())
+      )
+      tst_sens_gfap_plasma_spec <- list(
+        analysis_profile = "tst_sensitivity",
+        outcome = "gfap_mean_conc_plasma",
+        extra_covars = list("psg_tst"),
+        qc_excluded_subject_ids = list(numeric())
+      )
+      tst_sens_gfap_csf_spec <- list(
+        analysis_profile = "tst_sensitivity",
+        outcome = "gfap_mean_conc_csf",
+        extra_covars = list("psg_tst"),
+        qc_excluded_subject_ids = list(numeric())
+      )
+      tst_sens_nfl_plasma_spec <- list(
+        analysis_profile = "tst_sensitivity",
+        outcome = "nfl_mean_conc_plasma",
+        extra_covars = list("psg_tst"),
+        qc_excluded_subject_ids = list(numeric())
+      )
+      tst_sens_nfl_csf_spec <- list(
+        analysis_profile = "tst_sensitivity",
+        outcome = "nfl_mean_conc_csf",
+        extra_covars = list("psg_tst"),
+        qc_excluded_subject_ids = list(numeric())
+      )
+
+      # AHI
+      ahi_sens_ptau_plasma_spec <- list(
+        analysis_profile = "ahi_sensitivity",
+        outcome = "log_ptau217_mean_conc_plasma",
+        extra_covars = list("AHI"),
+        qc_excluded_subject_ids = list(numeric())
+      )
+      ahi_sens_ptau_csf_spec <- list(
+        analysis_profile = "ahi_sensitivity",
+        outcome = "log_ptau217_mean_conc_csf",
+        extra_covars = list("AHI"),
+        qc_excluded_subject_ids = list(numeric())
+      )
+      ahi_sens_gfap_plasma_spec <- list(
+        analysis_profile = "ahi_sensitivity",
+        outcome = "gfap_mean_conc_plasma",
+        extra_covars = list("AHI"),
+        qc_excluded_subject_ids = list(numeric())
+      )
+      ahi_sens_gfap_csf_spec <- list(
+        analysis_profile = "ahi_sensitivity",
+        outcome = "gfap_mean_conc_csf",
+        extra_covars = list("AHI"),
+        qc_excluded_subject_ids = list(numeric())
+      )
+      ahi_sens_nfl_plasma_spec <- list(
+        analysis_profile = "ahi_sensitivity",
+        outcome = "nfl_mean_conc_plasma",
+        extra_covars = list("AHI"),
+        qc_excluded_subject_ids = list(numeric())
+      )
+      ahi_sens_nfl_csf_spec <- list(
+        analysis_profile = "ahi_sensitivity",
+        outcome = "nfl_mean_conc_csf",
+        extra_covars = list("AHI"),
+        qc_excluded_subject_ids = list(numeric())
+      )
       primary_ptau_plasma_spec <- list(
         analysis_profile = "primary",
         outcome = "log_ptau217_mean_conc_plasma",
@@ -186,7 +261,7 @@ constant_targets <- list(
       "APOE_e4_carrier"
     )
   ),
-  tar_target(spline_covariates, c("age", "bmi")),
+  tar_target(spline_covariates, c("age", "bmi", "psg_tst")),
   tar_target(
     rcs_knot_probs,
     c(lower = 0.10, middle = 0.50, upper = 0.90)

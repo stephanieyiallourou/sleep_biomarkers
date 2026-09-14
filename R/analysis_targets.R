@@ -30,12 +30,18 @@ prepare_model_inputs <- function(
 
   # The .. prefix selects columns named in vars_needed, not a column called vars_needed.
   required_data <- data[, ..vars_needed]
+
+  # TODO: Do we want to impute?
   complete_rows <- complete.cases(required_data)
+
   model_data <- data[complete_rows, ..vars_needed]
   n_complete <- nrow(model_data)
   n_excluded_missing <- nrow(data) - n_complete
 
-  spline_variables <- c(sleep_predictor, spline_covariates)
+  spline_variables <- unique(c(
+    sleep_predictor,
+    intersect(covariates, spline_covariates)
+  ))
   spline_knots <- list()
   for (variable in spline_variables) {
     spline_knots[[variable]] <- quantile(
@@ -327,11 +333,16 @@ analysis_targets <- list(
     model_spec,
     {
       specifications <- list()
-      specification_index <- 1L
-      # Keep the existing order: all sleep predictors for each outcome row.
+      specification_index <- 1
+      # Keep predictor order, excluding variables already used for adjustment.
       for (outcome_index in seq_len(nrow(model_outcome_spec))) {
-        for (selected_predictor in sleep_predictors) {
-          specification <- copy(model_outcome_spec[outcome_index])
+        outcome_spec <- model_outcome_spec[outcome_index]
+        eligible_predictors <- setdiff(
+          sleep_predictors,
+          outcome_spec$extra_covars[[1]]
+        )
+        for (selected_predictor in eligible_predictors) {
+          specification <- copy(outcome_spec)
           specification[, sleep_predictor := selected_predictor]
           specifications[[specification_index]] <- specification
           specification_index <- specification_index + 1L

@@ -1,0 +1,6 @@
+Sensitivity analyses
+
+  - whole pipeline but restricted to complete cases for CSF, plasma for all outcomes (including mri)
+  - Adjusting for TST for all the non-tst predictors
+  - Adjusting for WASO for TST and N3% predictors
+  - Adjusting for AHI everything

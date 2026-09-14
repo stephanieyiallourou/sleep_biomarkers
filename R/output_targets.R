@@ -453,7 +453,10 @@ output_targets <- list(
     profile_panel_files,
     write_profile_panels(
       analysis_profile = profile_config$analysis_profile,
-      sleep_predictors = sleep_predictors,
+      sleep_predictors = unique(model_spec[
+        analysis_profile == profile_config$analysis_profile,
+        sleep_predictor
+      ]),
       plot_bundles = main_effect_plot,
       panel_display_spec = panel_display_spec,
       settings = plot_export_settings,
