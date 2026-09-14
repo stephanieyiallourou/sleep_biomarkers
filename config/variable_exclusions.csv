@@ -1,0 +1,11 @@
+variable,excluded_subject_ids
+BP24h_dipper,34;98;119;222
+BP24h_asleep_sys_dip_percent,34;98;119;222
+ptau217_mean_conc_csf,59
+gfap_mean_conc_csf,59
+nfl_mean_conc_csf,59
+hip_total,58;75;90;160;181;235
+corTh_total,58;75;90;160;181;235
+wmh_global,58;72;90;160;225;235
+fw_global,42;58;90;96;160;166;181;235
+bbbkw_global,12;42;58;90;96;152;160;204;212;235
