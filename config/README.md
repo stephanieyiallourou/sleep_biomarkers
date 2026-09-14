@@ -16,7 +16,7 @@ Edit `model_outcomes.csv` with one row per profile–outcome combination:
 
 Keep the existing headers and save as comma-separated CSV. Spaces around entries are trimmed. Do not use R syntax or empty entries within a semicolon list. Row order is preserved. Profiles are derived from this table; the existing model-specification code expands each row over eligible predictors, excluding predictors already listed as extra covariates.
 
-The file is tracked by `targets`; changing it may change model specifications and trigger refitting. Adding outcomes may also require updating their preparation and panel layout in R, plus their settings in `outcome_settings.csv`.
+The file is tracked by `targets`; changing it may change model specifications and trigger refitting. Adding outcomes may also require updating their preparation in R, plus their labels and panel membership in `outcome_settings.csv`.
 
 ## Outcome settings
 
@@ -27,8 +27,13 @@ Edit `outcome_settings.csv` with one row per outcome:
 - `panel_label`: short label for composite panels.
 - `y_min`, `y_max`: numeric y-axis display limits; these do not exclude observations or change fitted models.
 - `outcome_family`: FDR correction family (`plasma`, `csf`, or `mri` in the current analyses). Changing this is a statistical decision: it changes which contrast p-values are adjusted together.
+- `panel`: `fluid` or `mri`, selecting the panel and its labelling style. This is independent of FDR family membership.
 
-Quote labels containing commas, as in `"pTau-217 (log, pg/mL)"`. This file is tracked by `targets` and read into one `outcome_settings` target used directly by results, plots, and exports. Display edits may re-trigger downstream FDR processing, but not model fitting. Panel membership and arrangement remain explicit in R; CSV row order does not control panel layout.
+Within each panel, CSV row order determines placement: left-to-right in two columns, then top-to-bottom. Fluid panels use the first outcome's `panel_label` for each pair; MRI panels label individual plots. An odd number of outcomes leaves the final slot empty. To reorder plots, move their CSV rows; explicit row/column fields are not needed.
+
+Panels are selected from each profile–predictor's modelled outcomes, not its profile name. The configuration is assumed to provide all plots needed for each selected panel; there is no separate completeness check. The two existing panel styles and filename suffixes remain defined in R.
+
+Quote labels containing commas, as in `"pTau-217 (log, pg/mL)"`. This file is tracked by `targets` and read into one `outcome_settings` target used directly by results, plots, and exports. Display edits may re-trigger downstream FDR processing, but not model fitting.
 
 ## Predictor labels
 

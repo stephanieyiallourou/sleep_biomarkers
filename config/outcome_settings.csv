@@ -1,12 +1,12 @@
-outcome,outcome_label,panel_label,y_min,y_max,outcome_family
-log_ptau217_mean_conc_plasma,"pTau-217 (log, pg/mL)",pTau217,-1.6,-0.8,plasma
-log_ptau217_mean_conc_csf,CSF pTau-217 (log),pTau217,1.2,3.5,csf
-gfap_mean_conc_plasma,GFAP (pg/mL),GFAP,50,125,plasma
-gfap_mean_conc_csf,CSF GFAP,GFAP,8000,24000,csf
-nfl_mean_conc_plasma,NfL (pg/mL),NfL,12,22,plasma
-nfl_mean_conc_csf,CSF NfL,NfL,750,2500,csf
-hip_total,Total Hippocampal Volume (mm^3),Hippocampus,7000,9000,mri
-corTh_total,Mean Cortical Thickness (mm^2),Cortical Thickness,2.2,2.8,mri
-wmh_log,"Total WMH Volume (log, mm^3)",WMH,4,9,mri
-fw_global,Mean WM Free Water (volume fraction),Free Water,0.04,0.08,mri
-bbbkw_global,Mean BBB Water Exchange rate (min^-1),BBB kW,80,160,mri
+outcome,outcome_label,panel_label,y_min,y_max,outcome_family,panel
+log_ptau217_mean_conc_plasma,"pTau-217 (log, pg/mL)",pTau217,-1.6,-0.8,plasma,fluid
+log_ptau217_mean_conc_csf,CSF pTau-217 (log),pTau217,1.2,3.5,csf,fluid
+gfap_mean_conc_plasma,GFAP (pg/mL),GFAP,50,125,plasma,fluid
+gfap_mean_conc_csf,CSF GFAP,GFAP,8000,24000,csf,fluid
+nfl_mean_conc_plasma,NfL (pg/mL),NfL,12,22,plasma,fluid
+nfl_mean_conc_csf,CSF NfL,NfL,750,2500,csf,fluid
+hip_total,Total Hippocampal Volume (mm^3),Hippocampus,7000,9000,mri,mri
+corTh_total,Mean Cortical Thickness (mm^2),Cortical Thickness,2.2,2.8,mri,mri
+wmh_log,"Total WMH Volume (log, mm^3)",WMH,4,9,mri,mri
+fw_global,Mean WM Free Water (volume fraction),Free Water,0.04,0.08,mri,mri
+bbbkw_global,Mean BBB Water Exchange rate (min^-1),BBB kW,80,160,mri,mri

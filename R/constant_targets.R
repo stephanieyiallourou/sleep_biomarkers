@@ -87,7 +87,9 @@ constant_targets <- list(
     fread(
       outcome_settings_file,
       colClasses = list(
-        character = c("outcome", "outcome_label", "panel_label", "outcome_family"),
+        character = c(
+          "outcome", "outcome_label", "panel_label", "outcome_family", "panel"
+        ),
         numeric = c("y_min", "y_max")
       )
     )

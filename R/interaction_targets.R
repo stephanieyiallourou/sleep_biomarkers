@@ -371,7 +371,7 @@ interaction_targets <- list(
     interaction_panel_files,
     write_profile_panels(
       analysis_profile = profile_config$analysis_profile,
-      predictors = predictors,
+      model_spec = model_spec,
       plot_bundles = interaction_plot,
       outcome_settings = outcome_settings,
       settings = plot_export_settings,

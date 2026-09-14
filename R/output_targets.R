@@ -210,31 +210,22 @@ build_fluid_panel <- function(
   predictor,
   outcome_settings
 ) {
-  outcomes <- c(
-    ptau_plasma = "log_ptau217_mean_conc_plasma",
-    ptau_csf = "log_ptau217_mean_conc_csf",
-    gfap_plasma = "gfap_mean_conc_plasma",
-    gfap_csf = "gfap_mean_conc_csf",
-    nfl_plasma = "nfl_mean_conc_plasma",
-    nfl_csf = "nfl_mean_conc_csf"
-  )
-  plots <- list()
-  for (plot_name in names(outcomes)) {
-    plots[[plot_name]] <- find_plot_bundle(
+  panel_spec <- outcome_settings[panel == "fluid"]
+  plots <- lapply(panel_spec$outcome, function(selected_outcome) {
+    find_plot_bundle(
       plot_bundles = plot_bundles,
       analysis_profile = analysis_profile,
       predictor = predictor,
-      outcome = outcomes[[plot_name]]
-    )
-  }
-  rows <- list(
-    ggarrange(plots$ptau_plasma$plot, plots$ptau_csf$plot, ncol = 2),
-    ggarrange(plots$gfap_plasma$plot, plots$gfap_csf$plot, ncol = 2),
-    ggarrange(plots$nfl_plasma$plot, plots$nfl_csf$plot, ncol = 2)
-  )
-  row_label_outcomes <- outcomes[c("ptau_plasma", "gfap_plasma", "nfl_plasma")]
-  label_rows <- match(row_label_outcomes, outcome_settings$outcome)
-  labels <- outcome_settings[label_rows, panel_label]
+      outcome = selected_outcome
+    )$plot
+  })
+  # CSV order fills each row left-to-right, then moves to the next row.
+  row_starts <- seq.int(1L, length(plots), by = 2L)
+  rows <- lapply(row_starts, function(first) {
+    last <- min(first + 1L, length(plots))
+    ggarrange(plotlist = plots[first:last], ncol = 2, nrow = 1)
+  })
+  labels <- panel_spec[row_starts, panel_label]
   ggarrange(
     plotlist = rows,
     ncol = 1,
@@ -248,32 +239,20 @@ build_mri_panel <- function(
   predictor,
   outcome_settings
 ) {
-  outcomes <- c(
-    "hip_total",
-    "corTh_total",
-    "wmh_log",
-    "fw_global",
-    "bbbkw_global"
-  )
-  bundles <- list()
-  for (selected_outcome in outcomes) {
-    bundles[[selected_outcome]] <- find_plot_bundle(
+  panel_spec <- outcome_settings[panel == "mri"]
+  plots <- lapply(panel_spec$outcome, function(selected_outcome) {
+    find_plot_bundle(
       plot_bundles = plot_bundles,
       analysis_profile = analysis_profile,
       predictor = predictor,
       outcome = selected_outcome
-    )
-  }
-  label_rows <- match(outcomes, outcome_settings$outcome)
-  labels <- outcome_settings[label_rows, panel_label]
-  plots <- lapply(bundles, function(bundle) {
-    bundle$plot
+    )$plot
   })
   ggarrange(
     plotlist = plots,
     ncol = 2,
-    nrow = 3,
-    labels = labels
+    nrow = ceiling(length(plots) / 2),
+    labels = panel_spec$panel_label
   )
 }
 
@@ -295,50 +274,44 @@ save_composite_panel <- function(panel, path, settings) {
 
 write_profile_panels <- function(
   analysis_profile,
-  predictors,
+  model_spec,
   plot_bundles,
   outcome_settings,
   settings,
   output_directory
 ) {
   paths <- character()
+  selected_profile <- analysis_profile
+  profile_models <- model_spec[analysis_profile == selected_profile]
 
-  for (predictor in predictors) {
-    fluid_panel <- build_fluid_panel(
-      plot_bundles = plot_bundles,
-      analysis_profile = analysis_profile,
-      predictor = predictor,
-      outcome_settings = outcome_settings
-    )
-    fluid_path <- file.path(
-      output_directory,
-      paste0(predictor, "_fluid_biomarkers.tiff")
-    )
-    paths <- c(
-      paths,
-      save_composite_panel(
-        panel = fluid_panel,
-        path = fluid_path,
-        settings = settings
+  for (selected_predictor in unique(profile_models$predictor)) {
+    model_outcomes <- profile_models[predictor == selected_predictor, outcome]
+    panels <- unique(outcome_settings[outcome %in% model_outcomes, panel])
+
+    for (selected_panel in panels) {
+      # The two builders retain their distinct labelling styles and filenames.
+      panel_builder <- switch(
+        selected_panel,
+        fluid = build_fluid_panel,
+        mri = build_mri_panel
       )
-    )
-
-    if (analysis_profile == "mri") {
-      mri_panel <- build_mri_panel(
+      suffix <- switch(
+        selected_panel,
+        fluid = "_fluid_biomarkers.tiff",
+        mri = "_mri_outcomes.tiff"
+      )
+      composite_panel <- panel_builder(
         plot_bundles = plot_bundles,
-        analysis_profile = analysis_profile,
-        predictor = predictor,
+        analysis_profile = selected_profile,
+        predictor = selected_predictor,
         outcome_settings = outcome_settings
       )
-      mri_path <- file.path(
-        output_directory,
-        paste0(predictor, "_mri_outcomes.tiff")
-      )
+      path <- file.path(output_directory, paste0(selected_predictor, suffix))
       paths <- c(
         paths,
         save_composite_panel(
-          panel = mri_panel,
-          path = mri_path,
+          panel = composite_panel,
+          path = path,
           settings = settings
         )
       )
@@ -396,10 +369,7 @@ output_targets <- list(
     profile_panel_files,
     write_profile_panels(
       analysis_profile = profile_config$analysis_profile,
-      predictors = unique(model_spec[
-        analysis_profile == profile_config$analysis_profile,
-        predictor
-      ]),
+      model_spec = model_spec,
       plot_bundles = main_effect_plot,
       outcome_settings = outcome_settings,
       settings = plot_export_settings,
