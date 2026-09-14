@@ -7,189 +7,149 @@ constant_targets <- list(
       tst_sens_ptau_plasma_spec <- list(
         analysis_profile = "tst_sensitivity",
         outcome = "log_ptau217_mean_conc_plasma",
-        extra_covariates = list("psg_tst"),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list("psg_tst")
       )
       tst_sens_ptau_csf_spec <- list(
         analysis_profile = "tst_sensitivity",
         outcome = "log_ptau217_mean_conc_csf",
-        extra_covariates = list("psg_tst"),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list("psg_tst")
       )
       tst_sens_gfap_plasma_spec <- list(
         analysis_profile = "tst_sensitivity",
         outcome = "gfap_mean_conc_plasma",
-        extra_covariates = list("psg_tst"),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list("psg_tst")
       )
       tst_sens_gfap_csf_spec <- list(
         analysis_profile = "tst_sensitivity",
         outcome = "gfap_mean_conc_csf",
-        extra_covariates = list("psg_tst"),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list("psg_tst")
       )
       tst_sens_nfl_plasma_spec <- list(
         analysis_profile = "tst_sensitivity",
         outcome = "nfl_mean_conc_plasma",
-        extra_covariates = list("psg_tst"),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list("psg_tst")
       )
       tst_sens_nfl_csf_spec <- list(
         analysis_profile = "tst_sensitivity",
         outcome = "nfl_mean_conc_csf",
-        extra_covariates = list("psg_tst"),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list("psg_tst")
       )
 
       # AHI
       ahi_sens_ptau_plasma_spec <- list(
         analysis_profile = "ahi_sensitivity",
         outcome = "log_ptau217_mean_conc_plasma",
-        extra_covariates = list("AHI"),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list("AHI")
       )
       ahi_sens_ptau_csf_spec <- list(
         analysis_profile = "ahi_sensitivity",
         outcome = "log_ptau217_mean_conc_csf",
-        extra_covariates = list("AHI"),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list("AHI")
       )
       ahi_sens_gfap_plasma_spec <- list(
         analysis_profile = "ahi_sensitivity",
         outcome = "gfap_mean_conc_plasma",
-        extra_covariates = list("AHI"),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list("AHI")
       )
       ahi_sens_gfap_csf_spec <- list(
         analysis_profile = "ahi_sensitivity",
         outcome = "gfap_mean_conc_csf",
-        extra_covariates = list("AHI"),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list("AHI")
       )
       ahi_sens_nfl_plasma_spec <- list(
         analysis_profile = "ahi_sensitivity",
         outcome = "nfl_mean_conc_plasma",
-        extra_covariates = list("AHI"),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list("AHI")
       )
       ahi_sens_nfl_csf_spec <- list(
         analysis_profile = "ahi_sensitivity",
         outcome = "nfl_mean_conc_csf",
-        extra_covariates = list("AHI"),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list("AHI")
       )
       primary_ptau_plasma_spec <- list(
         analysis_profile = "primary",
         outcome = "log_ptau217_mean_conc_plasma",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list(character())
       )
       primary_ptau_csf_spec <- list(
         analysis_profile = "primary",
         outcome = "log_ptau217_mean_conc_csf",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list(character())
       )
       primary_gfap_plasma_spec <- list(
         analysis_profile = "primary",
         outcome = "gfap_mean_conc_plasma",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list(character())
       )
       primary_gfap_csf_spec <- list(
         analysis_profile = "primary",
         outcome = "gfap_mean_conc_csf",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list(character())
       )
       primary_nfl_plasma_spec <- list(
         analysis_profile = "primary",
         outcome = "nfl_mean_conc_plasma",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list(character())
       )
       primary_nfl_csf_spec <- list(
         analysis_profile = "primary",
         outcome = "nfl_mean_conc_csf",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list(character())
       )
       mri_ptau_plasma_spec <- list(
         analysis_profile = "mri",
         outcome = "log_ptau217_mean_conc_plasma",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list(character())
       )
       mri_ptau_csf_spec <- list(
         analysis_profile = "mri",
         outcome = "log_ptau217_mean_conc_csf",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(59)
+        extra_covariates = list(character())
       )
       mri_gfap_plasma_spec <- list(
         analysis_profile = "mri",
         outcome = "gfap_mean_conc_plasma",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list(character())
       )
       mri_gfap_csf_spec <- list(
         analysis_profile = "mri",
         outcome = "gfap_mean_conc_csf",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(59)
+        extra_covariates = list(character())
       )
       mri_nfl_plasma_spec <- list(
         analysis_profile = "mri",
         outcome = "nfl_mean_conc_plasma",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(numeric())
+        extra_covariates = list(character())
       )
       mri_nfl_csf_spec <- list(
         analysis_profile = "mri",
         outcome = "nfl_mean_conc_csf",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(59)
+        extra_covariates = list(character())
       )
       mri_hippocampal_volume_spec <- list(
         analysis_profile = "mri",
         outcome = "hip_total",
-        extra_covariates = list("eTIV"),
-        outcome_excluded_subject_ids = list(c(58, 75, 90, 160, 181, 235))
+        extra_covariates = list("eTIV")
       )
       mri_cortical_thickness_spec <- list(
         analysis_profile = "mri",
         outcome = "corTh_total",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(c(58, 75, 90, 160, 181, 235))
+        extra_covariates = list(character())
       )
       mri_wmh_spec <- list(
         analysis_profile = "mri",
         outcome = "wmh_log",
-        extra_covariates = list("eTIV"),
-        outcome_excluded_subject_ids = list(c(58, 72, 90, 160, 225, 235))
+        extra_covariates = list("eTIV")
       )
       mri_free_water_spec <- list(
         analysis_profile = "mri",
         outcome = "fw_global",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(c(42, 58, 90, 96, 160, 166, 181, 235))
+        extra_covariates = list(character())
       )
       mri_bbb_water_exchange_spec <- list(
         analysis_profile = "mri",
         outcome = "bbbkw_global",
-        extra_covariates = list(character()),
-        outcome_excluded_subject_ids = list(c(
-          12,
-          42,
-          58,
-          90,
-          96,
-          152,
-          160,
-          204,
-          212,
-          235
-        ))
+        extra_covariates = list(character())
       )
 
       rbindlist(
@@ -246,7 +206,35 @@ constant_targets <- list(
   ),
 
   # Preparation
-  tar_target(excluded_subject_ids, c(34, 98, 119, 222)),
+  tar_target(
+    variable_exclusion_spec,
+    data.table(
+      variable = c(
+        "BP24h_dipper",
+        "BP24h_asleep_sys_dip_percent",
+        "ptau217_mean_conc_csf",
+        "gfap_mean_conc_csf",
+        "nfl_mean_conc_csf",
+        "hip_total",
+        "corTh_total",
+        "wmh_global",
+        "fw_global",
+        "bbbkw_global"
+      ),
+      excluded_subject_ids = list(
+        c(34, 98, 119, 222),
+        c(34, 98, 119, 222),
+        59,
+        59,
+        59,
+        c(58, 75, 90, 160, 181, 235),
+        c(58, 75, 90, 160, 181, 235),
+        c(58, 72, 90, 160, 225, 235),
+        c(42, 58, 90, 96, 160, 166, 181, 235),
+        c(12, 42, 58, 90, 96, 152, 160, 204, 212, 235)
+      )
+    )
+  ),
   tar_target(
     categorical_covariates,
     c(

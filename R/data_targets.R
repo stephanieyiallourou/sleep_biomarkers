@@ -14,11 +14,19 @@ prepare_biomarker_batches <- function(data) {
 prepare_shared_data <- function(
   main_data,
   batch_data,
-  excluded_subject_ids,
+  variable_exclusion_spec,
   categorical_covariates
 ) {
   data <- copy(main_data)
   data[, subject_id := as.numeric(subject_id)]
+
+  # Clean original measurements before deriving analysis variables.
+  for (index in seq_len(nrow(variable_exclusion_spec))) {
+    variable <- variable_exclusion_spec$variable[[index]]
+    excluded_ids <- variable_exclusion_spec$excluded_subject_ids[[index]]
+    data[subject_id %in% excluded_ids, (variable) := NA]
+  }
+
   data[, ab_ratio_plasma := ab42_mean_conc_plasma / ab40_mean_conc_plasma]
   data[,
     APOE_e4_carrier := ifelse(
@@ -31,10 +39,10 @@ prepare_shared_data <- function(
   ]
   data[, log_ptau217_mean_conc_plasma := log(ptau217_mean_conc_plasma)]
   data[, log_ptau217_mean_conc_csf := log(ptau217_mean_conc_csf)]
+  data[, wmh_log := log(wmh_global + 1)]
 
   batches <- prepare_biomarker_batches(batch_data)
   data <- merge(data, batches, by = "subject_id", sort = FALSE)
-  data <- data[!subject_id %in% excluded_subject_ids]
   data[,
     (categorical_covariates) := lapply(.SD, as.factor),
     .SDcols = categorical_covariates
@@ -42,24 +50,10 @@ prepare_shared_data <- function(
   data[]
 }
 
-prepare_profile_data <- function(data, profile_spec, model_outcome_spec) {
+prepare_profile_data <- function(data, profile_spec) {
   profile <- profile_spec$analysis_profile
   prepared <- copy(data)
   prepared[, analysis_profile := profile]
-
-  if (profile == "mri") {
-    prepared[, wmh_log := log(wmh_global + 1)]
-    mri_qc <- model_outcome_spec[
-      analysis_profile == profile &
-        lengths(outcome_excluded_subject_ids) > 0
-    ]
-    for (index in seq_len(nrow(mri_qc))) {
-      outcome <- mri_qc$outcome[[index]]
-      excluded_ids <- mri_qc$outcome_excluded_subject_ids[[index]]
-      prepared[subject_id %in% excluded_ids, (outcome) := NA_real_]
-    }
-  }
-
   prepared[]
 }
 
@@ -81,7 +75,7 @@ data_targets <- list(
     prepare_shared_data(
       main_data = imported_main_data,
       batch_data = imported_biomarker_batches,
-      excluded_subject_ids = excluded_subject_ids,
+      variable_exclusion_spec = variable_exclusion_spec,
       categorical_covariates = categorical_covariates
     )
   ),
@@ -89,8 +83,7 @@ data_targets <- list(
     prepared_profile_data,
     prepare_profile_data(
       data = shared_analysis_data,
-      profile_spec = profile_config,
-      model_outcome_spec = model_outcome_spec
+      profile_spec = profile_config
     ),
     pattern = map(profile_config),
     iteration = "list"

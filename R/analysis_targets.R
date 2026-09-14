@@ -336,7 +336,10 @@ analysis_targets <- list(
       specification_index <- 1
       # Keep predictor order, excluding variables already used for adjustment.
       for (outcome_index in seq_len(nrow(model_outcome_spec))) {
-        outcome_spec <- model_outcome_spec[outcome_index]
+        outcome_spec <- model_outcome_spec[
+          outcome_index,
+          .(analysis_profile, outcome, extra_covariates)
+        ]
         eligible_predictors <- setdiff(
           predictors,
           outcome_spec$extra_covariates[[1]]
@@ -355,8 +358,7 @@ analysis_targets <- list(
           "analysis_profile",
           "predictor",
           "outcome",
-          "extra_covariates",
-          "outcome_excluded_subject_ids"
+          "extra_covariates"
         )
       )
       spec[]
