@@ -23,11 +23,13 @@ calculate_plot_predictions <- function(
   )
 }
 
-build_main_effect_plot <- function(
+build_effect_plot <- function(
   prediction_bundle,
   x_probs,
   outcome_settings,
-  predictor_display_spec
+  predictor_display_spec,
+  moderator = NULL,
+  moderator_label = NULL
 ) {
   selected_predictor <- prediction_bundle$predictor
   selected_outcome <- prediction_bundle$outcome
@@ -45,8 +47,35 @@ build_main_effect_plot <- function(
     prediction_bundle$predictions,
     aes(x = .data[[selected_predictor]], y = estimate)
   ) +
-    geom_ribbon(aes(ymin = conf.low, ymax = conf.high), alpha = 0.1) +
-    geom_line() +
+    geom_ribbon(
+      aes(ymin = conf.low, ymax = conf.high),
+      alpha = 0.1,
+      colour = NA
+    ) +
+    geom_line()
+
+  if (!is.null(moderator)) {
+    rug_data <- data.table(
+      predictor_value = prediction_bundle$predictor_values,
+      subgroup = prediction_bundle$moderator_values
+    )
+    plot <- plot +
+      aes(
+        colour = .data[[moderator]],
+        fill = .data[[moderator]],
+        group = .data[[moderator]]
+      ) +
+      geom_rug(
+        data = rug_data,
+        aes(x = predictor_value, colour = subgroup),
+        sides = "b",
+        alpha = 0.5,
+        inherit.aes = FALSE
+      ) +
+      labs(colour = moderator_label, fill = moderator_label)
+  }
+
+  plot <- plot +
     coord_cartesian(
       xlim = x_limits,
       ylim = c(outcome_display$y_min, outcome_display$y_max),
@@ -242,7 +271,7 @@ output_targets <- list(
   ),
   tar_target(
     main_effect_plot,
-    build_main_effect_plot(
+    build_effect_plot(
       prediction_bundle = main_effect_prediction,
       x_probs = plot_x_probs,
       outcome_settings = outcome_settings,

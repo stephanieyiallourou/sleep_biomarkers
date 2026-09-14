@@ -172,69 +172,6 @@ extract_interaction_results <- function(model_bundle, contrast_probs) {
   rbindlist(results, use.names = TRUE)
 }
 
-build_interaction_plot <- function(
-  prediction_bundle,
-  moderator,
-  moderator_label,
-  x_probs,
-  outcome_settings,
-  predictor_display_spec
-) {
-  selected_predictor <- prediction_bundle$predictor
-  selected_outcome <- prediction_bundle$outcome
-  outcome_display <- outcome_settings[outcome == selected_outcome]
-  predictor_display <- predictor_display_spec[
-    predictor == selected_predictor
-  ]
-  x_limits <- quantile(prediction_bundle$predictor_values, probs = x_probs)
-  rug_data <- data.table(
-    predictor_value = prediction_bundle$predictor_values,
-    subgroup = prediction_bundle$moderator_values
-  )
-  plot <- ggplot(
-    prediction_bundle$predictions,
-    aes(
-      x = .data[[selected_predictor]],
-      y = estimate,
-      colour = .data[[moderator]],
-      fill = .data[[moderator]],
-      group = .data[[moderator]]
-    )
-  ) +
-    geom_ribbon(
-      aes(ymin = conf.low, ymax = conf.high),
-      alpha = 0.1,
-      colour = NA
-    ) +
-    geom_line() +
-    geom_rug(
-      data = rug_data,
-      aes(x = predictor_value, colour = subgroup),
-      sides = "b",
-      alpha = 0.5,
-      inherit.aes = FALSE
-    ) +
-    coord_cartesian(
-      xlim = x_limits,
-      ylim = c(outcome_display$y_min, outcome_display$y_max),
-      expand = FALSE
-    ) +
-    theme_classic() +
-    labs(
-      x = predictor_display$predictor_label,
-      y = outcome_display$outcome_label,
-      colour = moderator_label,
-      fill = moderator_label
-    )
-
-  data.table(
-    analysis_profile = prediction_bundle$analysis_profile,
-    predictor = selected_predictor,
-    outcome = selected_outcome,
-    plot = list(plot)
-  )
-}
-
 write_interaction_results <- function(
   analysis_profile,
   results,
@@ -334,7 +271,7 @@ interaction_targets <- list(
   ),
   tar_target(
     interaction_plot,
-    build_interaction_plot(
+    build_effect_plot(
       prediction_bundle = interaction_prediction,
       moderator = interaction_moderator,
       moderator_label = interaction_moderator_label,

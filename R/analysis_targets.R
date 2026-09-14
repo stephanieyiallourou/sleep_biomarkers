@@ -364,13 +364,12 @@ analysis_targets <- list(
       model_bundle = main_effect_model,
       contrast_probs = contrast_probs
     ),
-    pattern = map(main_effect_model),
-    iteration = "list"
+    pattern = map(main_effect_model)
   ),
   tar_target(
     main_effect_results,
     merge(
-      rbindlist(main_effect_result, use.names = TRUE),
+      main_effect_result,
       outcome_settings[, .(outcome, outcome_family)],
       by = "outcome",
       all.x = TRUE,
