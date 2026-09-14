@@ -7,6 +7,7 @@ library(dotenv)
 load_dot_env()
 root_dir <- Sys.getenv("SLEEP_BIOMARKER_DIR")
 biomarker_file_path <- Sys.getenv("SLEEP_BIOMARKER_BATCH_FILE")
+output_root <- Sys.getenv("OUTPUT_DIR", unset = "outputs")
 # Use all but one CPU core to run the analysis
 ncpus <- parallelly::availableCores() - 1
 

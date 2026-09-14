@@ -6,6 +6,7 @@ save_histogram_page <- function(
   predictors,
   model_outcome_spec,
   base_covariates,
+  output_root,
   columns = 4
 ) {
   profile <- data$analysis_profile[[1]]
@@ -23,7 +24,7 @@ save_histogram_page <- function(
   ]
   rows <- ceiling(length(numeric_variables) / columns)
   path <- file.path(
-    "outputs",
+    output_root,
     "exploration",
     profile,
     "histograms_all_variables.png"
@@ -61,7 +62,8 @@ exploration_targets <- list(
       data = prepared_profile_data,
       predictors = predictors,
       model_outcome_spec = model_outcome_spec,
-      base_covariates = base_covariates
+      base_covariates = base_covariates,
+      output_root = output_root
     ),
     pattern = map(prepared_profile_data),
     format = "file"

@@ -1,5 +1,11 @@
 # Analysis configuration
 
+## Output directory
+
+Set `OUTPUT_DIR` in the project `.env` file to choose the root directory for result tables and plots, including interaction exports. If unset, it defaults to `outputs`. Relative paths are resolved from the project working directory. Leave the variable unset rather than setting it to an empty string to use the default.
+
+The entrypoint reads this into `output_root` and passes it explicitly to export helpers; it is not a separate target. Existing profile and results/plots subdirectories are retained.
+
 ## Model outcomes
 
 Edit `model_outcomes.csv` with one row per profile–outcome combination:

@@ -133,11 +133,12 @@ write_profile_results <- function(
   results,
   fdr_results,
   outcome_settings,
-  predictor_display_spec
+  predictor_display_spec,
+  output_root
 ) {
   selected_profile <- analysis_profile
   output_directory <- file.path(
-    "outputs",
+    output_root,
     selected_profile,
     "results"
   )
@@ -385,7 +386,8 @@ output_targets <- list(
       results = main_effect_results,
       fdr_results = main_effect_fdr_results,
       outcome_settings = outcome_settings,
-      predictor_display_spec = predictor_display_spec
+      predictor_display_spec = predictor_display_spec,
+      output_root = output_root
     ),
     pattern = map(profile_config),
     format = "file"
@@ -402,7 +404,7 @@ output_targets <- list(
       outcome_settings = outcome_settings,
       settings = plot_export_settings,
       output_directory = file.path(
-        "outputs",
+        output_root,
         profile_config$analysis_profile,
         "plots"
       )
