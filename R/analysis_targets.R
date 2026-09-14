@@ -136,39 +136,13 @@ extract_comparison <- function(
     covariance <- vcovHC(model, type = "HC3")
   }
 
-  if (is.null(by)) {
-    if (inference_type == "standard") {
-      comparison <- avg_comparisons(
-        model = model,
-        variables = variables,
-        newdata = model_data
-      )
-    } else {
-      comparison <- avg_comparisons(
-        model = model,
-        variables = variables,
-        newdata = model_data,
-        vcov = covariance
-      )
-    }
-  } else {
-    if (inference_type == "standard") {
-      comparison <- avg_comparisons(
-        model = model,
-        variables = variables,
-        newdata = model_data,
-        by = by
-      )
-    } else {
-      comparison <- avg_comparisons(
-        model = model,
-        variables = variables,
-        newdata = model_data,
-        by = by,
-        vcov = covariance
-      )
-    }
-  }
+  comparison <- avg_comparisons(
+    model = model,
+    variables = variables,
+    newdata = model_data,
+    by = by,
+    vcov = covariance
+  )
   comparison <- as.data.table(comparison)
   setnames(
     comparison,
