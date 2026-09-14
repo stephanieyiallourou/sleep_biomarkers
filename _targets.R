@@ -1,7 +1,6 @@
 library(targets)
 library(crew)
 library(dotenv)
-library(parallelly)
 
 # These variables are ones that could be different on different machines
 # So we store them in the .env file which is NOT tracked by git and load them
@@ -9,7 +8,7 @@ load_dot_env()
 root_dir <- Sys.getenv("SLEEP_BIOMARKER_DIR")
 biomarker_file_path <- Sys.getenv("SLEEP_BIOMARKER_BATCH_FILE")
 # Use all but one CPU core to run the analysis
-ncpus <- availableCores() - 1
+ncpus <- parallelly::availableCores() - 1
 
 # The targets pipeline runs in parallel, so we need to ensure that nothing
 # inside the pipeline runs in parallel
@@ -44,6 +43,7 @@ list(
   data_targets,
   analysis_targets,
   output_targets,
-  interaction_targets
+
+  # interaction_targets
   # , exploration_targets
 )
