@@ -177,12 +177,12 @@ build_interaction_plot <- function(
   moderator,
   moderator_label,
   x_probs,
-  outcome_plot_spec,
+  outcome_settings,
   predictor_display_spec
 ) {
   selected_predictor <- prediction_bundle$predictor
   selected_outcome <- prediction_bundle$outcome
-  outcome_display <- outcome_plot_spec[outcome == selected_outcome]
+  outcome_display <- outcome_settings[outcome == selected_outcome]
   predictor_display <- predictor_display_spec[
     predictor == selected_predictor
   ]
@@ -216,7 +216,7 @@ build_interaction_plot <- function(
     ) +
     coord_cartesian(
       xlim = x_limits,
-      ylim = outcome_display$y_limits[[1]],
+      ylim = c(outcome_display$y_min, outcome_display$y_max),
       expand = FALSE
     ) +
     theme_classic() +
@@ -239,8 +239,7 @@ write_interaction_results <- function(
   analysis_profile,
   results,
   metadata,
-  outcome_plot_spec,
-  panel_display_spec,
+  outcome_settings,
   predictor_display_spec
 ) {
   selected_profile <- analysis_profile
@@ -260,24 +259,20 @@ write_interaction_results <- function(
     data = results[
       analysis_profile == selected_profile & inference_type == "standard"
     ],
-    outcome_plot_spec = outcome_plot_spec,
-    panel_display_spec = panel_display_spec,
+    outcome_settings = outcome_settings,
     predictor_display_spec = predictor_display_spec
   )
   hc3_results <- prepare_result_export(
     data = results[
       analysis_profile == selected_profile & inference_type == "hc3"
     ],
-    outcome_plot_spec = outcome_plot_spec,
-    panel_display_spec = panel_display_spec,
+    outcome_settings = outcome_settings,
     predictor_display_spec = predictor_display_spec
   )
   model_metadata <- prepare_result_export(
     data = metadata[analysis_profile == selected_profile],
-    outcome_plot_spec = outcome_plot_spec,
-    panel_display_spec = panel_display_spec,
-    predictor_display_spec = predictor_display_spec,
-    metadata = TRUE
+    outcome_settings = outcome_settings,
+    predictor_display_spec = predictor_display_spec
   )
 
   dir.create(output_directory, recursive = TRUE, showWarnings = FALSE)
@@ -332,7 +327,7 @@ interaction_targets <- list(
     interaction_results,
     merge(
       rbindlist(interaction_result, use.names = TRUE),
-      outcome_result_spec,
+      outcome_settings[, .(outcome, outcome_family)],
       by = "outcome",
       all.x = TRUE,
       sort = FALSE
@@ -342,7 +337,7 @@ interaction_targets <- list(
     interaction_model_metadata_table,
     merge(
       rbindlist(interaction_model_metadata, use.names = TRUE),
-      outcome_result_spec,
+      outcome_settings[, .(outcome, outcome_family)],
       by = "outcome",
       all.x = TRUE,
       sort = FALSE
@@ -381,7 +376,7 @@ interaction_targets <- list(
       moderator = interaction_moderator,
       moderator_label = interaction_moderator_label,
       x_probs = plot_x_probs,
-      outcome_plot_spec = outcome_plot_spec,
+      outcome_settings = outcome_settings,
       predictor_display_spec = predictor_display_spec
     ),
     pattern = map(interaction_prediction),
@@ -393,8 +388,7 @@ interaction_targets <- list(
       analysis_profile = profile_config$analysis_profile,
       results = interaction_results,
       metadata = interaction_model_metadata_table,
-      outcome_plot_spec = outcome_plot_spec,
-      panel_display_spec = panel_display_spec,
+      outcome_settings = outcome_settings,
       predictor_display_spec = predictor_display_spec
     ),
     pattern = map(profile_config),
@@ -406,7 +400,7 @@ interaction_targets <- list(
       analysis_profile = profile_config$analysis_profile,
       predictors = predictors,
       plot_bundles = interaction_plot,
-      panel_display_spec = panel_display_spec,
+      outcome_settings = outcome_settings,
       settings = plot_export_settings,
       output_directory = file.path(
         "outputs",

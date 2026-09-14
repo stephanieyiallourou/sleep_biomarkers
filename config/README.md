@@ -10,7 +10,25 @@ Edit `model_outcomes.csv` with one row per profile–outcome combination:
 
 Keep the existing headers and save as comma-separated CSV. Spaces around entries are trimmed. Do not use R syntax or empty entries within a semicolon list. Row order is preserved. Profiles are derived from this table; the existing model-specification code expands each row over eligible predictors, excluding predictors already listed as extra covariates.
 
-The file is tracked by `targets`; changing it may change model specifications and trigger refitting. Adding outcomes may also require updating their preparation and display specifications in R.
+The file is tracked by `targets`; changing it may change model specifications and trigger refitting. Adding outcomes may also require updating their preparation and panel layout in R, plus their settings in `outcome_settings.csv`.
+
+## Outcome settings
+
+Edit `outcome_settings.csv` with one row per outcome:
+
+- `outcome`: exact analysis column name, matching `model_outcomes.csv`.
+- `outcome_label`: individual-plot y-axis label and readable label in result exports.
+- `panel_label`: short label for composite panels.
+- `y_min`, `y_max`: numeric y-axis display limits; these do not exclude observations or change fitted models.
+- `outcome_family`: FDR correction family (`plasma`, `csf`, or `mri` in the current analyses). Changing this is a statistical decision: it changes which contrast p-values are adjusted together.
+
+Quote labels containing commas, as in `"pTau-217 (log, pg/mL)"`. This file is tracked by `targets` and read into one `outcome_settings` target used directly by results, plots, and exports. Display edits may re-trigger downstream FDR processing, but not model fitting. Panel membership and arrangement remain explicit in R; CSV row order does not control panel layout.
+
+## Predictor labels
+
+Edit `predictor_labels.csv` with columns `predictor` (exact predictor column name) and `predictor_label` (plot x-axis and exported label). This file does not select which predictors are analysed; that list remains in R.
+
+There are no display-order columns or explicit result-export sorting. Exports retain the order produced by result assembly and joins, not a user-defined order from these CSVs. Sort the exported tables separately when needed.
 
 ## Variable exclusions
 

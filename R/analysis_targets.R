@@ -401,7 +401,7 @@ analysis_targets <- list(
     main_effect_results,
     merge(
       rbindlist(main_effect_result, use.names = TRUE),
-      outcome_result_spec,
+      outcome_settings[, .(outcome, outcome_family)],
       by = "outcome",
       all.x = TRUE,
       sort = FALSE
@@ -411,7 +411,7 @@ analysis_targets <- list(
     main_effect_model_metadata_table,
     merge(
       rbindlist(main_effect_model_metadata, use.names = TRUE),
-      outcome_result_spec,
+      outcome_settings[, .(outcome, outcome_family)],
       by = "outcome",
       all.x = TRUE,
       sort = FALSE

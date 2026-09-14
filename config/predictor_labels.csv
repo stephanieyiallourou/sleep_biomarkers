@@ -1,0 +1,8 @@
+predictor,predictor_label
+psg_tst,Total Sleep Time (min)
+psg_se,Sleep Efficiency (%)
+psg_n1_per,N1%
+psg_n2_per,N2%
+psg_n3_per,N3%
+psg_rem_per,REM%
+psg_waso,Wake After Sleep Onset (min)

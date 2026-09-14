@@ -66,12 +66,12 @@ calculate_plot_predictions <- function(
 build_main_effect_plot <- function(
   prediction_bundle,
   x_probs,
-  outcome_plot_spec,
+  outcome_settings,
   predictor_display_spec
 ) {
   selected_predictor <- prediction_bundle$predictor
   selected_outcome <- prediction_bundle$outcome
-  outcome_display <- outcome_plot_spec[outcome == selected_outcome]
+  outcome_display <- outcome_settings[outcome == selected_outcome]
   predictor_display <- predictor_display_spec[
     predictor == selected_predictor
   ]
@@ -89,7 +89,7 @@ build_main_effect_plot <- function(
     geom_line() +
     coord_cartesian(
       xlim = x_limits,
-      ylim = outcome_display$y_limits[[1]],
+      ylim = c(outcome_display$y_min, outcome_display$y_max),
       expand = FALSE
     ) +
     theme_classic() +
@@ -107,10 +107,9 @@ build_main_effect_plot <- function(
   )
 }
 
-add_result_display_fields <- function(
+prepare_result_export <- function(
   data,
-  outcome_plot_spec,
-  panel_display_spec,
+  outcome_settings,
   predictor_display_spec
 ) {
   displayed <- merge(
@@ -120,55 +119,13 @@ add_result_display_fields <- function(
     all.x = TRUE,
     sort = FALSE
   )
-  displayed <- merge(
-    displayed,
-    outcome_plot_spec[, .(outcome, outcome_label)],
-    by = "outcome",
-    all.x = TRUE,
-    sort = FALSE
-  )
   merge(
     displayed,
-    panel_display_spec[, .(outcome, outcome_display_order)],
+    outcome_settings[, .(outcome, outcome_label)],
     by = "outcome",
     all.x = TRUE,
     sort = FALSE
   )
-}
-
-order_result_export <- function(data, metadata = FALSE) {
-  ordered <- copy(data)
-  if (metadata) {
-    setorder(ordered, predictor_display_order, outcome_display_order)
-  } else {
-    setorder(
-      ordered,
-      predictor_display_order,
-      outcome_family,
-      outcome_display_order,
-      from_percentile,
-      to_percentile,
-      inference_type
-    )
-  }
-  ordered[, c("predictor_display_order", "outcome_display_order") := NULL]
-  ordered[]
-}
-
-prepare_result_export <- function(
-  data,
-  outcome_plot_spec,
-  panel_display_spec,
-  predictor_display_spec,
-  metadata = FALSE
-) {
-  displayed <- add_result_display_fields(
-    data = data,
-    outcome_plot_spec = outcome_plot_spec,
-    panel_display_spec = panel_display_spec,
-    predictor_display_spec = predictor_display_spec
-  )
-  order_result_export(data = displayed, metadata = metadata)
 }
 
 write_profile_results <- function(
@@ -176,8 +133,7 @@ write_profile_results <- function(
   results,
   fdr_results,
   metadata,
-  outcome_plot_spec,
-  panel_display_spec,
+  outcome_settings,
   predictor_display_spec
 ) {
   selected_profile <- analysis_profile
@@ -201,30 +157,25 @@ write_profile_results <- function(
     data = results[
       analysis_profile == selected_profile & inference_type == "standard"
     ],
-    outcome_plot_spec = outcome_plot_spec,
-    panel_display_spec = panel_display_spec,
+    outcome_settings = outcome_settings,
     predictor_display_spec = predictor_display_spec
   )
   hc3_results <- prepare_result_export(
     data = results[
       analysis_profile == selected_profile & inference_type == "hc3"
     ],
-    outcome_plot_spec = outcome_plot_spec,
-    panel_display_spec = panel_display_spec,
+    outcome_settings = outcome_settings,
     predictor_display_spec = predictor_display_spec
   )
   hc3_fdr_results <- prepare_result_export(
     data = fdr_results[analysis_profile == selected_profile],
-    outcome_plot_spec = outcome_plot_spec,
-    panel_display_spec = panel_display_spec,
+    outcome_settings = outcome_settings,
     predictor_display_spec = predictor_display_spec
   )
   model_metadata <- prepare_result_export(
     data = metadata[analysis_profile == selected_profile],
-    outcome_plot_spec = outcome_plot_spec,
-    panel_display_spec = panel_display_spec,
-    predictor_display_spec = predictor_display_spec,
-    metadata = TRUE
+    outcome_settings = outcome_settings,
+    predictor_display_spec = predictor_display_spec
   )
 
   dir.create(output_directory, recursive = TRUE, showWarnings = FALSE)
@@ -264,7 +215,7 @@ build_fluid_panel <- function(
   plot_bundles,
   analysis_profile,
   predictor,
-  panel_display_spec
+  outcome_settings
 ) {
   outcomes <- c(
     ptau_plasma = "log_ptau217_mean_conc_plasma",
@@ -289,8 +240,8 @@ build_fluid_panel <- function(
     ggarrange(plots$nfl_plasma$plot, plots$nfl_csf$plot, ncol = 2)
   )
   row_label_outcomes <- outcomes[c("ptau_plasma", "gfap_plasma", "nfl_plasma")]
-  label_rows <- match(row_label_outcomes, panel_display_spec$outcome)
-  labels <- panel_display_spec[label_rows, panel_label]
+  label_rows <- match(row_label_outcomes, outcome_settings$outcome)
+  labels <- outcome_settings[label_rows, panel_label]
   ggarrange(
     plotlist = rows,
     ncol = 1,
@@ -302,7 +253,7 @@ build_mri_panel <- function(
   plot_bundles,
   analysis_profile,
   predictor,
-  panel_display_spec
+  outcome_settings
 ) {
   outcomes <- c(
     "hip_total",
@@ -320,8 +271,8 @@ build_mri_panel <- function(
       outcome = selected_outcome
     )
   }
-  label_rows <- match(outcomes, panel_display_spec$outcome)
-  labels <- panel_display_spec[label_rows, panel_label]
+  label_rows <- match(outcomes, outcome_settings$outcome)
+  labels <- outcome_settings[label_rows, panel_label]
   plots <- lapply(bundles, function(bundle) {
     bundle$plot
   })
@@ -353,7 +304,7 @@ write_profile_panels <- function(
   analysis_profile,
   predictors,
   plot_bundles,
-  panel_display_spec,
+  outcome_settings,
   settings,
   output_directory
 ) {
@@ -364,7 +315,7 @@ write_profile_panels <- function(
       plot_bundles = plot_bundles,
       analysis_profile = analysis_profile,
       predictor = predictor,
-      panel_display_spec = panel_display_spec
+      outcome_settings = outcome_settings
     )
     fluid_path <- file.path(
       output_directory,
@@ -384,7 +335,7 @@ write_profile_panels <- function(
         plot_bundles = plot_bundles,
         analysis_profile = analysis_profile,
         predictor = predictor,
-        panel_display_spec = panel_display_spec
+        outcome_settings = outcome_settings
       )
       mri_path <- file.path(
         output_directory,
@@ -429,7 +380,7 @@ output_targets <- list(
     build_main_effect_plot(
       prediction_bundle = main_effect_prediction,
       x_probs = plot_x_probs,
-      outcome_plot_spec = outcome_plot_spec,
+      outcome_settings = outcome_settings,
       predictor_display_spec = predictor_display_spec
     ),
     pattern = map(main_effect_prediction),
@@ -442,8 +393,7 @@ output_targets <- list(
       results = main_effect_results,
       fdr_results = main_effect_fdr_results,
       metadata = main_effect_model_metadata_table,
-      outcome_plot_spec = outcome_plot_spec,
-      panel_display_spec = panel_display_spec,
+      outcome_settings = outcome_settings,
       predictor_display_spec = predictor_display_spec
     ),
     pattern = map(profile_config),
@@ -458,7 +408,7 @@ output_targets <- list(
         predictor
       ]),
       plot_bundles = main_effect_plot,
-      panel_display_spec = panel_display_spec,
+      outcome_settings = outcome_settings,
       settings = plot_export_settings,
       output_directory = file.path(
         "outputs",
