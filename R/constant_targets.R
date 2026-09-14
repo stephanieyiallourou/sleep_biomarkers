@@ -105,10 +105,6 @@ constant_targets <- list(
     predictor_display_spec,
     fread(predictor_labels_file, colClasses = "character")
   ),
-  tar_target(
-    plot_grid_settings,
-    list(n_points = 50L, grid_type = "mean_or_mode")
-  ),
   tar_target(plot_conf_level, 0.95),
   tar_target(
     plot_x_probs,

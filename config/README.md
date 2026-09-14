@@ -35,6 +35,12 @@ Each individual plot target returns one table row with its profile, predictor, o
 
 Quote labels containing commas, as in `"pTau-217 (log, pg/mL)"`. This file is tracked by `targets` and read into one `outcome_settings` target used directly by results, plots, and exports. Display edits may re-trigger downstream FDR processing, but not model fitting.
 
+## Prediction curves
+
+Prediction tables are calculated with `marginaleffects::plot_predictions(draw = FALSE)`, using the predictor as `condition` and adding the moderator for interaction curves. Grid construction and representative covariate values follow the library's defaults, as in the original QMD approach; there is no separate grid-setting target. Confidence levels remain controlled by `plot_conf_level`, and predictions use the model's standard covariance (`vcov = NULL`). These are conditional curves, not participant-averaged predictions.
+
+Plot formatting remains a separate step. The configured x-axis percentile limits and outcome y-axis limits affect display, not the prediction grid. Exact numerical equivalence to the former custom grid has not been tested.
+
 ## Predictor labels
 
 Edit `predictor_labels.csv` with columns `predictor` (exact predictor column name) and `predictor_label` (plot x-axis and exported label). This file does not select which predictors are analysed; that list remains in R.

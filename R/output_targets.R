@@ -1,55 +1,15 @@
-build_prediction_grid <- function(
-  model_bundle,
-  grid_settings,
-  group_by = NULL
-) {
-  predictor <- model_bundle$predictor
-  predictor_values <- model_bundle$model_data[[predictor]]
-  grid_values <- seq(
-    min(predictor_values),
-    max(predictor_values),
-    length.out = grid_settings$n_points
-  )
-
-  # Start with one row of representative covariate values.
-  reference_row <- as.data.table(marginaleffects::datagrid(
-    model = model_bundle$full_model,
-    newdata = copy(model_bundle$model_data),
-    grid_type = grid_settings$grid_type
-  ))
-  predictor_grid <- reference_row[rep(1L, length(grid_values))]
-  # Parentheses assign to the column whose name is stored in predictor.
-  predictor_grid[, (predictor) := grid_values]
-
-  if (is.null(group_by)) {
-    prediction_grid <- predictor_grid
-  } else {
-    observed_groups <- droplevels(model_bundle$model_data[[group_by]])
-    group_levels <- levels(observed_groups)
-    group_grids <- list()
-    for (selected_group in group_levels) {
-      group_grid <- copy(predictor_grid)
-      group_grid[, (group_by) := factor(selected_group, levels = group_levels)]
-      group_grids[[selected_group]] <- group_grid
-    }
-    prediction_grid <- rbindlist(group_grids, use.names = TRUE)
-  }
-
-  # Repeated reference rows need distinct prediction-row identifiers.
-  prediction_grid[, rowid := seq_len(.N)]
-  prediction_grid[]
-}
-
 calculate_plot_predictions <- function(
   model_bundle,
-  prediction_grid,
-  conf_level
+  conf_level,
+  moderator = NULL
 ) {
-  prediction_data <- as.data.table(marginaleffects::predictions(
+  # Delegate the conditional grid and prediction calculations to marginaleffects.
+  prediction_data <- as.data.table(marginaleffects::plot_predictions(
     model_bundle$full_model,
-    newdata = copy(prediction_grid),
+    condition = c(model_bundle$predictor, moderator),
     conf_level = conf_level,
-    vcov = NULL
+    vcov = NULL,
+    draw = FALSE
   ))
 
   predictor <- model_bundle$predictor
@@ -272,22 +232,12 @@ write_profile_panels <- function(
 
 output_targets <- list(
   tar_target(
-    main_effect_prediction_grid,
-    build_prediction_grid(
-      model_bundle = main_effect_model,
-      grid_settings = plot_grid_settings
-    ),
-    pattern = map(main_effect_model),
-    iteration = "list"
-  ),
-  tar_target(
     main_effect_prediction,
     calculate_plot_predictions(
       model_bundle = main_effect_model,
-      prediction_grid = main_effect_prediction_grid,
       conf_level = plot_conf_level
     ),
-    pattern = map(main_effect_model, main_effect_prediction_grid),
+    pattern = map(main_effect_model),
     iteration = "list"
   ),
   tar_target(

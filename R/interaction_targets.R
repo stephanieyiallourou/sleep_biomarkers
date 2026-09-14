@@ -317,29 +317,19 @@ interaction_targets <- list(
     )
   ),
   tar_target(
-    interaction_prediction_grid,
-    build_prediction_grid(
-      model_bundle = interaction_model,
-      grid_settings = plot_grid_settings,
-      group_by = interaction_moderator
-    ),
-    pattern = map(interaction_model),
-    iteration = "list"
-  ),
-  tar_target(
     interaction_prediction,
     {
       prediction <- calculate_plot_predictions(
         model_bundle = interaction_model,
-        prediction_grid = interaction_prediction_grid,
-        conf_level = plot_conf_level
+        conf_level = plot_conf_level,
+        moderator = interaction_moderator
       )
       prediction$moderator_values <- interaction_model$model_data[[
         interaction_moderator
       ]]
       prediction
     },
-    pattern = map(interaction_model, interaction_prediction_grid),
+    pattern = map(interaction_model),
     iteration = "list"
   ),
   tar_target(
