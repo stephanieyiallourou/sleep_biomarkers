@@ -14,13 +14,17 @@ calculate_plot_predictions <- function(
 
   predictor <- model_bundle$predictor
   predictor_values <- model_bundle$model_data[[predictor]]
-  list(
+  prediction <- list(
     analysis_profile = model_bundle$analysis_profile,
     predictor = predictor,
     outcome = model_bundle$outcome,
     predictions = prediction_data,
     predictor_values = predictor_values
   )
+  if (!is.null(moderator)) {
+    prediction$moderator_values <- model_bundle$model_data[[moderator]]
+  }
+  prediction
 }
 
 build_effect_plot <- function(
