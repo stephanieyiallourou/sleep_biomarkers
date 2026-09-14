@@ -240,13 +240,12 @@ interaction_targets <- list(
       model_bundle = interaction_model,
       contrast_probs = contrast_probs
     ),
-    pattern = map(interaction_model),
-    iteration = "list"
+    pattern = map(interaction_model)
   ),
   tar_target(
     interaction_results,
     merge(
-      rbindlist(interaction_result, use.names = TRUE),
+      interaction_result,
       outcome_settings[, .(outcome, outcome_family)],
       by = "outcome",
       all.x = TRUE,
