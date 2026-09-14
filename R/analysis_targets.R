@@ -124,17 +124,11 @@ extract_comparison <- function(
   predictor,
   from_value,
   to_value,
-  inference_type,
+  covariance = NULL,
   by = NULL
 ) {
   variables <- list()
   variables[[predictor]] <- c(from_value, to_value)
-
-  # NULL retains the model's standard covariance; HC3 is calculated explicitly.
-  covariance <- NULL
-  if (inference_type == "hc3") {
-    covariance <- vcovHC(model, type = "HC3")
-  }
 
   comparison <- avg_comparisons(
     model = model,
@@ -203,6 +197,7 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
     contrast_probs = contrast_probs
   )
 
+  hc3_covariance <- vcovHC(model_bundle$full_model, type = "HC3")
   standard_test <- anova(
     model_bundle$reduced_model,
     model_bundle$full_model
@@ -210,17 +205,20 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
   hc3_test <- waldtest(
     model_bundle$reduced_model,
     model_bundle$full_model,
-    vcov = vcovHC(model_bundle$full_model, type = "HC3")
+    vcov = hc3_covariance
   )
   # Row two tests the addition of the sleep spline to the reduced model.
-  standard_p_values <- standard_test[["Pr(>F)"]]
-  hc3_p_values <- hc3_test[["Pr(>F)"]]
-  standard_spline_p <- standard_p_values[[2]]
-  hc3_spline_p <- hc3_p_values[[2]]
+  standard_spline_p <- standard_test[["Pr(>F)"]][[2]]
+  hc3_spline_p <- hc3_test[["Pr(>F)"]][[2]]
 
   results <- list()
   result_index <- 1L
   for (selected_inference_type in c("standard", "hc3")) {
+    covariance <- if (selected_inference_type == "hc3") {
+      hc3_covariance
+    } else {
+      NULL
+    }
     if (selected_inference_type == "standard") {
       spline_p <- standard_spline_p
     } else {
@@ -235,7 +233,7 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
         predictor = predictor,
         from_value = selected_contrast$from_value,
         to_value = selected_contrast$to_value,
-        inference_type = selected_inference_type
+        covariance = covariance
       )
       result <- copy(statistics)
       result[, `:=`(

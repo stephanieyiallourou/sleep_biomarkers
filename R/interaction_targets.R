@@ -64,6 +64,7 @@ extract_interaction_results <- function(model_bundle, contrast_probs) {
     predictor = model_bundle$predictor,
     contrast_probs = contrast_probs
   )
+  hc3_covariance <- vcovHC(model_bundle$full_model, type = "HC3")
   standard_test <- anova(
     model_bundle$reduced_model,
     model_bundle$full_model
@@ -71,13 +72,11 @@ extract_interaction_results <- function(model_bundle, contrast_probs) {
   hc3_test <- waldtest(
     model_bundle$reduced_model,
     model_bundle$full_model,
-    vcov = vcovHC(model_bundle$full_model, type = "HC3")
+    vcov = hc3_covariance
   )
   # Row two jointly tests the interaction terms added to the additive model.
-  standard_p_values <- standard_test[["Pr(>F)"]]
-  hc3_p_values <- hc3_test[["Pr(>F)"]]
-  standard_interaction_p <- standard_p_values[[2]]
-  hc3_interaction_p <- hc3_p_values[[2]]
+  standard_interaction_p <- standard_test[["Pr(>F)"]][[2]]
+  hc3_interaction_p <- hc3_test[["Pr(>F)"]][[2]]
   subgroup_counts <- model_data[, .(n_subgroup = .N), by = c(moderator)]
   setnames(subgroup_counts, moderator, "subgroup")
   subgroup_counts[, subgroup := as.character(subgroup)]
@@ -86,6 +85,11 @@ extract_interaction_results <- function(model_bundle, contrast_probs) {
   results <- list()
   result_index <- 1L
   for (selected_inference_type in c("standard", "hc3")) {
+    covariance <- if (selected_inference_type == "hc3") {
+      hc3_covariance
+    } else {
+      NULL
+    }
     if (selected_inference_type == "standard") {
       interaction_p_value <- standard_interaction_p
     } else {
@@ -100,7 +104,7 @@ extract_interaction_results <- function(model_bundle, contrast_probs) {
         predictor = model_bundle$predictor,
         from_value = selected_contrast$from_value,
         to_value = selected_contrast$to_value,
-        inference_type = selected_inference_type
+        covariance = covariance
       )
       overall[, `:=`(subgroup = "Overall", n_subgroup = nrow(model_data))]
       grouped <- extract_comparison(
@@ -109,7 +113,7 @@ extract_interaction_results <- function(model_bundle, contrast_probs) {
         predictor = model_bundle$predictor,
         from_value = selected_contrast$from_value,
         to_value = selected_contrast$to_value,
-        inference_type = selected_inference_type,
+        covariance = covariance,
         by = moderator
       )
       setnames(grouped, moderator, "subgroup")
