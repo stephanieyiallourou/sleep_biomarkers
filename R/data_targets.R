@@ -45,21 +45,19 @@ prepare_shared_data <- function(
 prepare_profile_data <- function(data, profile_spec, model_outcome_spec) {
   profile <- profile_spec$analysis_profile
   prepared <- copy(data)
+  prepared[, analysis_profile := profile]
 
-  if (profile == "primary") {
-    prepared[, analysis_profile := profile]
-  } else {
+  if (profile == "mri") {
     prepared[, wmh_log := log(wmh_global + 1)]
-    er_qc <- model_outcome_spec[
+    mri_qc <- model_outcome_spec[
       analysis_profile == profile &
         lengths(qc_excluded_subject_ids) > 0
     ]
-    for (index in seq_len(nrow(er_qc))) {
-      outcome <- er_qc$outcome[[index]]
-      excluded_ids <- er_qc$qc_excluded_subject_ids[[index]]
+    for (index in seq_len(nrow(mri_qc))) {
+      outcome <- mri_qc$outcome[[index]]
+      excluded_ids <- mri_qc$qc_excluded_subject_ids[[index]]
       prepared[subject_id %in% excluded_ids, (outcome) := NA_real_]
     }
-    prepared[, analysis_profile := profile]
   }
 
   prepared[]
