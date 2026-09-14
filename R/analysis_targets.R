@@ -214,14 +214,11 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
   results <- list()
   result_index <- 1L
   for (selected_inference_type in c("standard", "hc3")) {
-    covariance <- if (selected_inference_type == "hc3") {
-      hc3_covariance
-    } else {
-      NULL
-    }
     if (selected_inference_type == "standard") {
+      covariance <- NULL
       spline_p <- standard_spline_p
     } else {
+      covariance <- hc3_covariance
       spline_p <- hc3_spline_p
     }
 
