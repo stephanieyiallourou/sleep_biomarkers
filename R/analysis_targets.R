@@ -182,26 +182,36 @@ extract_comparison <- function(
 }
 
 make_sleep_contrasts <- function(model_data, sleep_predictor, contrast_probs) {
+  sorted_probs <- sort(contrast_probs)
   contrast_values <- quantile(
     model_data[[sleep_predictor]],
-    probs = contrast_probs,
+    probs = sorted_probs,
     na.rm = TRUE
   )
-  data.table(
-    contrast = c("p25_to_p50", "p50_to_p75", "p25_to_p75"),
-    from_percentile = c(0.25, 0.50, 0.25),
-    to_percentile = c(0.50, 0.75, 0.75),
-    from_value = c(
-      contrast_values[[1]],
-      contrast_values[[2]],
-      contrast_values[[1]]
-    ),
-    to_value = c(
-      contrast_values[[2]],
-      contrast_values[[3]],
-      contrast_values[[3]]
+  contrast_indices <- t(combn(seq_along(sorted_probs), 2))
+  contrasts <- data.table(
+    from_percentile = sorted_probs[contrast_indices[, 1]],
+    to_percentile = sorted_probs[contrast_indices[, 2]],
+    from_value = unname(contrast_values[contrast_indices[, 1]]),
+    to_value = unname(contrast_values[contrast_indices[, 2]])
+  )
+  contrasts[, contrast := paste0(
+    "p",
+    format(from_percentile * 100, trim = TRUE, scientific = FALSE),
+    "_to_p",
+    format(to_percentile * 100, trim = TRUE, scientific = FALSE)
+  )]
+  setcolorder(
+    contrasts,
+    c(
+      "contrast",
+      "from_percentile",
+      "to_percentile",
+      "from_value",
+      "to_value"
     )
   )
+  contrasts[]
 }
 
 extract_main_effect_results <- function(model_bundle, contrast_probs) {
