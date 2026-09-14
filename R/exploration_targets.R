@@ -3,7 +3,7 @@
 
 save_histogram_page <- function(
   data,
-  sleep_predictors,
+  predictors,
   model_outcome_spec,
   base_covariates,
   columns = 4
@@ -14,7 +14,7 @@ save_histogram_page <- function(
     outcome
   ]
   variables <- unique(c(
-    sleep_predictors,
+    predictors,
     profile_outcomes,
     base_covariates
   ))
@@ -59,7 +59,7 @@ exploration_targets <- list(
     exploration_histogram_file,
     save_histogram_page(
       data = prepared_profile_data,
-      sleep_predictors = sleep_predictors,
+      predictors = predictors,
       model_outcome_spec = model_outcome_spec,
       base_covariates = base_covariates
     ),

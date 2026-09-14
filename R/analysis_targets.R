@@ -20,13 +20,13 @@ make_model_formula <- function(outcome, terms) {
 
 prepare_model_inputs <- function(
   data,
-  sleep_predictor,
+  predictor,
   outcome,
   covariates,
   spline_covariates,
   knot_probs
 ) {
-  vars_needed <- unique(c(outcome, sleep_predictor, covariates))
+  vars_needed <- unique(c(outcome, predictor, covariates))
 
   # The .. prefix selects columns named in vars_needed, not a column called vars_needed.
   required_data <- data[, ..vars_needed]
@@ -39,7 +39,7 @@ prepare_model_inputs <- function(
   n_excluded_missing <- nrow(data) - n_complete
 
   spline_variables <- unique(c(
-    sleep_predictor,
+    predictor,
     intersect(covariates, spline_covariates)
   ))
   spline_knots <- list()
@@ -51,9 +51,9 @@ prepare_model_inputs <- function(
     )
   }
 
-  sleep_term <- make_rcs_term(
-    variable = sleep_predictor,
-    knots = spline_knots[[sleep_predictor]]
+  predictor_term <- make_rcs_term(
+    variable = predictor,
+    knots = spline_knots[[predictor]]
   )
   adjustment_terms <- character()
   for (variable in covariates) {
@@ -70,7 +70,7 @@ prepare_model_inputs <- function(
   list(
     model_data = model_data,
     spline_knots = spline_knots,
-    sleep_term = sleep_term,
+    predictor_term = predictor_term,
     adjustment_terms = adjustment_terms,
     n_complete = n_complete,
     n_excluded_missing = n_excluded_missing
@@ -80,25 +80,25 @@ prepare_model_inputs <- function(
 fit_main_effect <- function(
   data,
   analysis_profile,
-  sleep_predictor,
+  predictor,
   outcome,
-  extra_covars,
+  extra_covariates,
   base_covariates,
   spline_covariates,
   knot_probs
 ) {
   inputs <- prepare_model_inputs(
     data = data,
-    sleep_predictor = sleep_predictor,
+    predictor = predictor,
     outcome = outcome,
-    covariates = unique(c(base_covariates, extra_covars)),
+    covariates = unique(c(base_covariates, extra_covariates)),
     spline_covariates = spline_covariates,
     knot_probs = knot_probs
   )
   model_data <- inputs$model_data
   full_formula <- make_model_formula(
     outcome = outcome,
-    terms = c(inputs$sleep_term, inputs$adjustment_terms)
+    terms = c(inputs$predictor_term, inputs$adjustment_terms)
   )
   reduced_formula <- make_model_formula(
     outcome = outcome,
@@ -110,7 +110,7 @@ fit_main_effect <- function(
     reduced_model = lm(reduced_formula, data = model_data),
     model_data = model_data,
     analysis_profile = analysis_profile,
-    sleep_predictor = sleep_predictor,
+    predictor = predictor,
     outcome = outcome,
     spline_knots = inputs$spline_knots,
     n_complete = inputs$n_complete,
@@ -121,14 +121,14 @@ fit_main_effect <- function(
 extract_comparison <- function(
   model,
   model_data,
-  sleep_predictor,
+  predictor,
   from_value,
   to_value,
   inference_type,
   by = NULL
 ) {
   variables <- list()
-  variables[[sleep_predictor]] <- c(from_value, to_value)
+  variables[[predictor]] <- c(from_value, to_value)
 
   # NULL retains the model's standard covariance; HC3 is calculated explicitly.
   covariance <- NULL
@@ -187,10 +187,10 @@ extract_comparison <- function(
   comparison[, ..result_columns]
 }
 
-make_sleep_contrasts <- function(model_data, sleep_predictor, contrast_probs) {
+make_predictor_contrasts <- function(model_data, predictor, contrast_probs) {
   sorted_probs <- sort(contrast_probs)
   contrast_values <- quantile(
-    model_data[[sleep_predictor]],
+    model_data[[predictor]],
     probs = sorted_probs,
     na.rm = TRUE
   )
@@ -221,11 +221,11 @@ make_sleep_contrasts <- function(model_data, sleep_predictor, contrast_probs) {
 }
 
 extract_main_effect_results <- function(model_bundle, contrast_probs) {
-  sleep_predictor <- model_bundle$sleep_predictor
+  predictor <- model_bundle$predictor
   model_data <- model_bundle$model_data
-  contrasts <- make_sleep_contrasts(
+  contrasts <- make_predictor_contrasts(
     model_data = model_data,
-    sleep_predictor = sleep_predictor,
+    predictor = predictor,
     contrast_probs = contrast_probs
   )
 
@@ -258,7 +258,7 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
       statistics <- extract_comparison(
         model = model_bundle$full_model,
         model_data = model_data,
-        sleep_predictor = sleep_predictor,
+        predictor = predictor,
         from_value = selected_contrast$from_value,
         to_value = selected_contrast$to_value,
         inference_type = selected_inference_type
@@ -266,7 +266,7 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
       result <- copy(statistics)
       result[, `:=`(
         analysis_profile = model_bundle$analysis_profile,
-        sleep_predictor = model_bundle$sleep_predictor,
+        predictor = model_bundle$predictor,
         outcome = model_bundle$outcome,
         contrast = selected_contrast$contrast,
         inference_type = selected_inference_type,
@@ -282,7 +282,7 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
         result,
         c(
           "analysis_profile",
-          "sleep_predictor",
+          "predictor",
           "outcome",
           "contrast",
           "inference_type",
@@ -305,18 +305,18 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
 }
 
 extract_model_metadata <- function(model_bundle) {
-  sleep_predictor <- model_bundle$sleep_predictor
-  sleep_knots <- model_bundle$spline_knots[[sleep_predictor]]
+  predictor <- model_bundle$predictor
+  predictor_knots <- model_bundle$spline_knots[[predictor]]
   age_knots <- model_bundle$spline_knots[["age"]]
   bmi_knots <- model_bundle$spline_knots[["bmi"]]
 
   data.table(
     analysis_profile = model_bundle$analysis_profile,
-    sleep_predictor = sleep_predictor,
+    predictor = predictor,
     outcome = model_bundle$outcome,
-    sleep_knot_1 = sleep_knots[[1]],
-    sleep_knot_2 = sleep_knots[[2]],
-    sleep_knot_3 = sleep_knots[[3]],
+    predictor_knot_1 = predictor_knots[[1]],
+    predictor_knot_2 = predictor_knots[[2]],
+    predictor_knot_3 = predictor_knots[[3]],
     age_knot_1 = age_knots[[1]],
     age_knot_2 = age_knots[[2]],
     age_knot_3 = age_knots[[3]],
@@ -338,12 +338,12 @@ analysis_targets <- list(
       for (outcome_index in seq_len(nrow(model_outcome_spec))) {
         outcome_spec <- model_outcome_spec[outcome_index]
         eligible_predictors <- setdiff(
-          sleep_predictors,
-          outcome_spec$extra_covars[[1]]
+          predictors,
+          outcome_spec$extra_covariates[[1]]
         )
         for (selected_predictor in eligible_predictors) {
           specification <- copy(outcome_spec)
-          specification[, sleep_predictor := selected_predictor]
+          specification[, predictor := selected_predictor]
           specifications[[specification_index]] <- specification
           specification_index <- specification_index + 1L
         }
@@ -353,10 +353,10 @@ analysis_targets <- list(
         spec,
         c(
           "analysis_profile",
-          "sleep_predictor",
+          "predictor",
           "outcome",
-          "extra_covars",
-          "qc_excluded_subject_ids"
+          "extra_covariates",
+          "outcome_excluded_subject_ids"
         )
       )
       spec[]
@@ -369,9 +369,9 @@ analysis_targets <- list(
       fit_main_effect(
         data = prepared_analysis_data[analysis_profile == selected_profile],
         analysis_profile = selected_profile,
-        sleep_predictor = model_spec$sleep_predictor,
+        predictor = model_spec$predictor,
         outcome = model_spec$outcome,
-        extra_covars = model_spec$extra_covars[[1]],
+        extra_covariates = model_spec$extra_covariates[[1]],
         base_covariates = base_covariates,
         spline_covariates = spline_covariates,
         knot_probs = rcs_knot_probs
@@ -421,7 +421,7 @@ analysis_targets <- list(
       adjusted <- copy(main_effect_results[inference_type == "hc3"])
       adjusted[,
         q_value_fdr := p.adjust(p_value, method = fdr_method),
-        by = .(analysis_profile, sleep_predictor, outcome_family)
+        by = .(analysis_profile, predictor, outcome_family)
       ]
       adjusted[, significant_fdr := q_value_fdr < fdr_threshold]
       adjusted[]

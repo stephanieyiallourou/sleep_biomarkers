@@ -3,11 +3,11 @@ build_prediction_grid <- function(
   grid_settings,
   group_by = NULL
 ) {
-  sleep_predictor <- model_bundle$sleep_predictor
-  sleep_values <- model_bundle$model_data[[sleep_predictor]]
+  predictor <- model_bundle$predictor
+  predictor_values <- model_bundle$model_data[[predictor]]
   grid_values <- seq(
-    min(sleep_values),
-    max(sleep_values),
+    min(predictor_values),
+    max(predictor_values),
     length.out = grid_settings$n_points
   )
 
@@ -17,18 +17,18 @@ build_prediction_grid <- function(
     newdata = copy(model_bundle$model_data),
     grid_type = grid_settings$grid_type
   ))
-  sleep_grid <- reference_row[rep(1L, length(grid_values))]
-  # Parentheses assign to the column whose name is stored in sleep_predictor.
-  sleep_grid[, (sleep_predictor) := grid_values]
+  predictor_grid <- reference_row[rep(1L, length(grid_values))]
+  # Parentheses assign to the column whose name is stored in predictor.
+  predictor_grid[, (predictor) := grid_values]
 
   if (is.null(group_by)) {
-    prediction_grid <- sleep_grid
+    prediction_grid <- predictor_grid
   } else {
     observed_groups <- droplevels(model_bundle$model_data[[group_by]])
     group_levels <- levels(observed_groups)
     group_grids <- list()
     for (selected_group in group_levels) {
-      group_grid <- copy(sleep_grid)
+      group_grid <- copy(predictor_grid)
       group_grid[, (group_by) := factor(selected_group, levels = group_levels)]
       group_grids[[selected_group]] <- group_grid
     }
@@ -52,14 +52,14 @@ calculate_plot_predictions <- function(
     vcov = NULL
   ))
 
-  sleep_predictor <- model_bundle$sleep_predictor
-  sleep_values <- model_bundle$model_data[[sleep_predictor]]
+  predictor <- model_bundle$predictor
+  predictor_values <- model_bundle$model_data[[predictor]]
   list(
     analysis_profile = model_bundle$analysis_profile,
-    sleep_predictor = sleep_predictor,
+    predictor = predictor,
     outcome = model_bundle$outcome,
     predictions = prediction_data,
-    sleep_values = sleep_values
+    predictor_values = predictor_values
   )
 }
 
@@ -69,14 +69,14 @@ build_main_effect_plot <- function(
   outcome_plot_spec,
   predictor_display_spec
 ) {
-  selected_predictor <- prediction_bundle$sleep_predictor
+  selected_predictor <- prediction_bundle$predictor
   selected_outcome <- prediction_bundle$outcome
   outcome_display <- outcome_plot_spec[outcome == selected_outcome]
   predictor_display <- predictor_display_spec[
-    sleep_predictor == selected_predictor
+    predictor == selected_predictor
   ]
   x_limits <- quantile(
-    prediction_bundle$sleep_values,
+    prediction_bundle$predictor_values,
     probs = x_probs,
     na.rm = TRUE
   )
@@ -101,7 +101,7 @@ build_main_effect_plot <- function(
 
   list(
     analysis_profile = prediction_bundle$analysis_profile,
-    sleep_predictor = selected_predictor,
+    predictor = selected_predictor,
     outcome = selected_outcome,
     plot = plot
   )
@@ -116,7 +116,7 @@ add_result_display_fields <- function(
   displayed <- merge(
     copy(data),
     predictor_display_spec,
-    by = "sleep_predictor",
+    by = "predictor",
     all.x = TRUE,
     sort = FALSE
   )
@@ -238,13 +238,13 @@ write_profile_results <- function(
 find_plot_bundle <- function(
   plot_bundles,
   analysis_profile,
-  sleep_predictor,
+  predictor,
   outcome
 ) {
   for (bundle in plot_bundles) {
     if (
       identical(bundle$analysis_profile, analysis_profile) &&
-        identical(bundle$sleep_predictor, sleep_predictor) &&
+        identical(bundle$predictor, predictor) &&
         identical(bundle$outcome, outcome)
     ) {
       return(bundle)
@@ -254,7 +254,7 @@ find_plot_bundle <- function(
     "No plot found for ",
     analysis_profile,
     "/",
-    sleep_predictor,
+    predictor,
     "/",
     outcome
   )
@@ -263,7 +263,7 @@ find_plot_bundle <- function(
 build_fluid_panel <- function(
   plot_bundles,
   analysis_profile,
-  sleep_predictor,
+  predictor,
   panel_display_spec
 ) {
   outcomes <- c(
@@ -279,7 +279,7 @@ build_fluid_panel <- function(
     plots[[plot_name]] <- find_plot_bundle(
       plot_bundles = plot_bundles,
       analysis_profile = analysis_profile,
-      sleep_predictor = sleep_predictor,
+      predictor = predictor,
       outcome = outcomes[[plot_name]]
     )
   }
@@ -301,7 +301,7 @@ build_fluid_panel <- function(
 build_mri_panel <- function(
   plot_bundles,
   analysis_profile,
-  sleep_predictor,
+  predictor,
   panel_display_spec
 ) {
   outcomes <- c(
@@ -316,7 +316,7 @@ build_mri_panel <- function(
     bundles[[selected_outcome]] <- find_plot_bundle(
       plot_bundles = plot_bundles,
       analysis_profile = analysis_profile,
-      sleep_predictor = sleep_predictor,
+      predictor = predictor,
       outcome = selected_outcome
     )
   }
@@ -351,7 +351,7 @@ save_composite_panel <- function(panel, path, settings) {
 
 write_profile_panels <- function(
   analysis_profile,
-  sleep_predictors,
+  predictors,
   plot_bundles,
   panel_display_spec,
   settings,
@@ -359,16 +359,16 @@ write_profile_panels <- function(
 ) {
   paths <- character()
 
-  for (sleep_predictor in sleep_predictors) {
+  for (predictor in predictors) {
     fluid_panel <- build_fluid_panel(
       plot_bundles = plot_bundles,
       analysis_profile = analysis_profile,
-      sleep_predictor = sleep_predictor,
+      predictor = predictor,
       panel_display_spec = panel_display_spec
     )
     fluid_path <- file.path(
       output_directory,
-      paste0(sleep_predictor, "_fluid_biomarkers.tiff")
+      paste0(predictor, "_fluid_biomarkers.tiff")
     )
     paths <- c(
       paths,
@@ -383,12 +383,12 @@ write_profile_panels <- function(
       mri_panel <- build_mri_panel(
         plot_bundles = plot_bundles,
         analysis_profile = analysis_profile,
-        sleep_predictor = sleep_predictor,
+        predictor = predictor,
         panel_display_spec = panel_display_spec
       )
       mri_path <- file.path(
         output_directory,
-        paste0(sleep_predictor, "_mri_outcomes.tiff")
+        paste0(predictor, "_mri_outcomes.tiff")
       )
       paths <- c(
         paths,
@@ -453,9 +453,9 @@ output_targets <- list(
     profile_panel_files,
     write_profile_panels(
       analysis_profile = profile_config$analysis_profile,
-      sleep_predictors = unique(model_spec[
+      predictors = unique(model_spec[
         analysis_profile == profile_config$analysis_profile,
-        sleep_predictor
+        predictor
       ]),
       plot_bundles = main_effect_plot,
       panel_display_spec = panel_display_spec,

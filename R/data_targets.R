@@ -14,7 +14,7 @@ prepare_biomarker_batches <- function(data) {
 prepare_shared_data <- function(
   main_data,
   batch_data,
-  poor_bp_subject_ids,
+  excluded_subject_ids,
   categorical_covariates
 ) {
   data <- copy(main_data)
@@ -34,7 +34,7 @@ prepare_shared_data <- function(
 
   batches <- prepare_biomarker_batches(batch_data)
   data <- merge(data, batches, by = "subject_id", sort = FALSE)
-  data <- data[!subject_id %in% poor_bp_subject_ids]
+  data <- data[!subject_id %in% excluded_subject_ids]
   data[,
     (categorical_covariates) := lapply(.SD, as.factor),
     .SDcols = categorical_covariates
@@ -51,11 +51,11 @@ prepare_profile_data <- function(data, profile_spec, model_outcome_spec) {
     prepared[, wmh_log := log(wmh_global + 1)]
     mri_qc <- model_outcome_spec[
       analysis_profile == profile &
-        lengths(qc_excluded_subject_ids) > 0
+        lengths(outcome_excluded_subject_ids) > 0
     ]
     for (index in seq_len(nrow(mri_qc))) {
       outcome <- mri_qc$outcome[[index]]
-      excluded_ids <- mri_qc$qc_excluded_subject_ids[[index]]
+      excluded_ids <- mri_qc$outcome_excluded_subject_ids[[index]]
       prepared[subject_id %in% excluded_ids, (outcome) := NA_real_]
     }
   }
@@ -81,7 +81,7 @@ data_targets <- list(
     prepare_shared_data(
       main_data = imported_main_data,
       batch_data = imported_biomarker_batches,
-      poor_bp_subject_ids = poor_bp_subject_ids,
+      excluded_subject_ids = excluded_subject_ids,
       categorical_covariates = categorical_covariates
     )
   ),

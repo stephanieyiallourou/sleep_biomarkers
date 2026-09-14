@@ -5,9 +5,9 @@
 fit_interaction <- function(
   data,
   analysis_profile,
-  sleep_predictor,
+  predictor,
   outcome,
-  extra_covars,
+  extra_covariates,
   base_covariates,
   spline_covariates,
   knot_probs,
@@ -18,9 +18,9 @@ fit_interaction <- function(
   interaction_data[, (moderator) := moderator_values]
   inputs <- prepare_model_inputs(
     data = interaction_data,
-    sleep_predictor = sleep_predictor,
+    predictor = predictor,
     outcome = outcome,
-    covariates = unique(c(base_covariates, extra_covars, moderator)),
+    covariates = unique(c(base_covariates, extra_covariates, moderator)),
     spline_covariates = spline_covariates,
     knot_probs = knot_probs
   )
@@ -33,13 +33,13 @@ fit_interaction <- function(
   full_formula <- make_model_formula(
     outcome = outcome,
     terms = c(
-      paste(inputs$sleep_term, "*", moderator),
+      paste(inputs$predictor_term, "*", moderator),
       adjustment_terms
     )
   )
   reduced_formula <- make_model_formula(
     outcome = outcome,
-    terms = c(inputs$sleep_term, moderator, adjustment_terms)
+    terms = c(inputs$predictor_term, moderator, adjustment_terms)
   )
 
   list(
@@ -47,7 +47,7 @@ fit_interaction <- function(
     reduced_model = lm(reduced_formula, data = model_data),
     model_data = model_data,
     analysis_profile = analysis_profile,
-    sleep_predictor = sleep_predictor,
+    predictor = predictor,
     outcome = outcome,
     moderator = moderator,
     spline_knots = inputs$spline_knots,
@@ -59,9 +59,9 @@ fit_interaction <- function(
 extract_interaction_results <- function(model_bundle, contrast_probs) {
   model_data <- model_bundle$model_data
   moderator <- model_bundle$moderator
-  contrasts <- make_sleep_contrasts(
+  contrasts <- make_predictor_contrasts(
     model_data = model_data,
-    sleep_predictor = model_bundle$sleep_predictor,
+    predictor = model_bundle$predictor,
     contrast_probs = contrast_probs
   )
   standard_test <- anova(
@@ -97,7 +97,7 @@ extract_interaction_results <- function(model_bundle, contrast_probs) {
       overall <- extract_comparison(
         model = model_bundle$full_model,
         model_data = model_data,
-        sleep_predictor = model_bundle$sleep_predictor,
+        predictor = model_bundle$predictor,
         from_value = selected_contrast$from_value,
         to_value = selected_contrast$to_value,
         inference_type = selected_inference_type
@@ -106,7 +106,7 @@ extract_interaction_results <- function(model_bundle, contrast_probs) {
       grouped <- extract_comparison(
         model = model_bundle$full_model,
         model_data = model_data,
-        sleep_predictor = model_bundle$sleep_predictor,
+        predictor = model_bundle$predictor,
         from_value = selected_contrast$from_value,
         to_value = selected_contrast$to_value,
         inference_type = selected_inference_type,
@@ -124,7 +124,7 @@ extract_interaction_results <- function(model_bundle, contrast_probs) {
       result <- rbindlist(list(overall, grouped), use.names = TRUE)
       result[, `:=`(
         analysis_profile = model_bundle$analysis_profile,
-        sleep_predictor = model_bundle$sleep_predictor,
+        predictor = model_bundle$predictor,
         outcome = model_bundle$outcome,
         moderator = model_bundle$moderator,
         subgroup = factor(subgroup, levels = subgroup_levels),
@@ -143,7 +143,7 @@ extract_interaction_results <- function(model_bundle, contrast_probs) {
         result,
         c(
           "analysis_profile",
-          "sleep_predictor",
+          "predictor",
           "outcome",
           "moderator",
           "subgroup",
@@ -180,15 +180,15 @@ build_interaction_plot <- function(
   outcome_plot_spec,
   predictor_display_spec
 ) {
-  selected_predictor <- prediction_bundle$sleep_predictor
+  selected_predictor <- prediction_bundle$predictor
   selected_outcome <- prediction_bundle$outcome
   outcome_display <- outcome_plot_spec[outcome == selected_outcome]
   predictor_display <- predictor_display_spec[
-    sleep_predictor == selected_predictor
+    predictor == selected_predictor
   ]
-  x_limits <- quantile(prediction_bundle$sleep_values, probs = x_probs)
+  x_limits <- quantile(prediction_bundle$predictor_values, probs = x_probs)
   rug_data <- data.table(
-    sleep_value = prediction_bundle$sleep_values,
+    predictor_value = prediction_bundle$predictor_values,
     subgroup = prediction_bundle$moderator_values
   )
   plot <- ggplot(
@@ -209,7 +209,7 @@ build_interaction_plot <- function(
     geom_line() +
     geom_rug(
       data = rug_data,
-      aes(x = sleep_value, colour = subgroup),
+      aes(x = predictor_value, colour = subgroup),
       sides = "b",
       alpha = 0.5,
       inherit.aes = FALSE
@@ -229,7 +229,7 @@ build_interaction_plot <- function(
 
   list(
     analysis_profile = prediction_bundle$analysis_profile,
-    sleep_predictor = selected_predictor,
+    predictor = selected_predictor,
     outcome = selected_outcome,
     plot = plot
   )
@@ -297,9 +297,9 @@ interaction_targets <- list(
       fit_interaction(
         data = prepared_analysis_data[analysis_profile == selected_profile],
         analysis_profile = selected_profile,
-        sleep_predictor = model_spec$sleep_predictor,
+        predictor = model_spec$predictor,
         outcome = model_spec$outcome,
-        extra_covars = model_spec$extra_covars[[1]],
+        extra_covariates = model_spec$extra_covariates[[1]],
         base_covariates = base_covariates,
         spline_covariates = spline_covariates,
         knot_probs = rcs_knot_probs,
@@ -404,7 +404,7 @@ interaction_targets <- list(
     interaction_panel_files,
     write_profile_panels(
       analysis_profile = profile_config$analysis_profile,
-      sleep_predictors = sleep_predictors,
+      predictors = predictors,
       plot_bundles = interaction_plot,
       panel_display_spec = panel_display_spec,
       settings = plot_export_settings,
