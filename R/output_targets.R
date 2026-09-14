@@ -145,20 +145,14 @@ write_profile_results <- function(
     names(filenames)
   )
 
-  standard_results <- prepare_result_export(
-    data = results[
-      analysis_profile == selected_profile & inference_type == "standard"
-    ],
+  profile_results <- prepare_result_export(
+    data = results[analysis_profile == selected_profile],
     outcome_settings = outcome_settings,
     predictor_display_spec = predictor_display_spec
   )
-  hc3_results <- prepare_result_export(
-    data = results[
-      analysis_profile == selected_profile & inference_type == "hc3"
-    ],
-    outcome_settings = outcome_settings,
-    predictor_display_spec = predictor_display_spec
-  )
+  standard_results <- profile_results[inference_type == "standard"]
+  hc3_results <- profile_results[inference_type == "hc3"]
+
   hc3_fdr_results <- prepare_result_export(
     data = fdr_results[analysis_profile == selected_profile],
     outcome_settings = outcome_settings,
