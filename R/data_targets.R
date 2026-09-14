@@ -50,13 +50,6 @@ prepare_shared_data <- function(
   data[]
 }
 
-prepare_profile_data <- function(data, profile_spec) {
-  profile <- profile_spec$analysis_profile
-  prepared <- copy(data)
-  prepared[, analysis_profile := profile]
-  prepared[]
-}
-
 data_targets <- list(
   tar_target(
     main_data_file,
@@ -78,18 +71,5 @@ data_targets <- list(
       variable_exclusion_spec = variable_exclusion_spec,
       categorical_covariates = categorical_covariates
     )
-  ),
-  tar_target(
-    prepared_profile_data,
-    prepare_profile_data(
-      data = shared_analysis_data,
-      profile_spec = profile_config
-    ),
-    pattern = map(profile_config),
-    iteration = "list"
-  ),
-  tar_target(
-    prepared_analysis_data,
-    rbindlist(prepared_profile_data, use.names = TRUE, fill = TRUE)
   )
 )

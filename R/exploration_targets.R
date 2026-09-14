@@ -3,13 +3,14 @@
 
 save_histogram_page <- function(
   data,
+  analysis_profile,
   predictors,
   model_outcome_spec,
   base_covariates,
   output_root,
   columns = 4
 ) {
-  profile <- data$analysis_profile[[1]]
+  profile <- analysis_profile
   profile_outcomes <- model_outcome_spec[
     analysis_profile == profile,
     outcome
@@ -59,13 +60,14 @@ exploration_targets <- list(
   tar_target(
     exploration_histogram_file,
     save_histogram_page(
-      data = prepared_profile_data,
+      data = shared_analysis_data,
+      analysis_profile = profile_config$analysis_profile,
       predictors = predictors,
       model_outcome_spec = model_outcome_spec,
       base_covariates = base_covariates,
       output_root = output_root
     ),
-    pattern = map(prepared_profile_data),
+    pattern = map(profile_config),
     format = "file"
   )
 )

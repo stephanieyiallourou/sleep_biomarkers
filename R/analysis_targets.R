@@ -312,19 +312,16 @@ analysis_targets <- list(
   ),
   tar_target(
     main_effect_model,
-    {
-      selected_profile <- model_spec$analysis_profile
-      fit_main_effect(
-        data = prepared_analysis_data[analysis_profile == selected_profile],
-        analysis_profile = selected_profile,
-        predictor = model_spec$predictor,
-        outcome = model_spec$outcome,
-        extra_covariates = model_spec$extra_covariates[[1]],
-        base_covariates = base_covariates,
-        spline_covariates = spline_covariates,
-        knot_probs = rcs_knot_probs
-      )
-    },
+    fit_main_effect(
+      data = shared_analysis_data,
+      analysis_profile = model_spec$analysis_profile,
+      predictor = model_spec$predictor,
+      outcome = model_spec$outcome,
+      extra_covariates = model_spec$extra_covariates[[1]],
+      base_covariates = base_covariates,
+      spline_covariates = spline_covariates,
+      knot_probs = rcs_knot_probs
+    ),
     pattern = map(model_spec),
     iteration = "list"
   ),

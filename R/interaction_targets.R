@@ -221,20 +221,17 @@ interaction_targets <- list(
   tar_target(interaction_moderator_label, "BP dipping"),
   tar_target(
     interaction_model,
-    {
-      selected_profile <- model_spec$analysis_profile
-      fit_interaction(
-        data = prepared_analysis_data[analysis_profile == selected_profile],
-        analysis_profile = selected_profile,
-        predictor = model_spec$predictor,
-        outcome = model_spec$outcome,
-        extra_covariates = model_spec$extra_covariates[[1]],
-        base_covariates = base_covariates,
-        spline_covariates = spline_covariates,
-        knot_probs = rcs_knot_probs,
-        moderator = interaction_moderator
-      )
-    },
+    fit_interaction(
+      data = shared_analysis_data,
+      analysis_profile = model_spec$analysis_profile,
+      predictor = model_spec$predictor,
+      outcome = model_spec$outcome,
+      extra_covariates = model_spec$extra_covariates[[1]],
+      base_covariates = base_covariates,
+      spline_covariates = spline_covariates,
+      knot_probs = rcs_knot_probs,
+      moderator = interaction_moderator
+    ),
     pattern = map(model_spec),
     iteration = "list"
   ),
