@@ -96,13 +96,15 @@ fit_main_effect <- function(
     knot_probs = knot_probs
   )
   model_data <- inputs$model_data
-  full_formula <- make_model_formula(
-    outcome = outcome,
-    terms = c(inputs$predictor_term, inputs$adjustment_terms)
+  full_formula <- as.formula(
+    paste(
+      outcome,
+      "~",
+      paste(c(inputs$predictor_term, inputs$adjustment_terms), collapse = " + ")
+    )
   )
-  reduced_formula <- make_model_formula(
-    outcome = outcome,
-    terms = inputs$adjustment_terms
+  reduced_formula <- as.formula(
+    paste(outcome, "~", paste(inputs$adjustment_terms, collapse = " + "))
   )
 
   list(
@@ -134,7 +136,7 @@ extract_comparison <- function(
     model = model,
     variables = variables,
     newdata = model_data,
-    by = by,
+    by = if (is.null(by)) TRUE else by,
     vcov = covariance
   )
   comparison <- as.data.table(comparison)
@@ -169,12 +171,14 @@ make_predictor_contrasts <- function(model_data, predictor, contrast_probs) {
     from_value = unname(contrast_values[contrast_indices[, 1]]),
     to_value = unname(contrast_values[contrast_indices[, 2]])
   )
-  contrasts[, contrast := paste0(
-    "p",
-    format(from_percentile * 100, trim = TRUE, scientific = FALSE),
-    "_to_p",
-    format(to_percentile * 100, trim = TRUE, scientific = FALSE)
-  )]
+  contrasts[,
+    contrast := paste0(
+      "p",
+      format(from_percentile * 100, trim = TRUE, scientific = FALSE),
+      "_to_p",
+      format(to_percentile * 100, trim = TRUE, scientific = FALSE)
+    )
+  ]
   setcolorder(
     contrasts,
     c(

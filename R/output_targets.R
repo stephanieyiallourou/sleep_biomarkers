@@ -166,6 +166,82 @@ write_profile_results <- function(
   unname(paths)
 }
 
+write_sensitivity_comparison <- function(
+  results,
+  comparison_spec,
+  model_outcome_sd,
+  outcome_settings,
+  predictor_display_spec,
+  path
+) {
+  reference_results <- results[inference_type == "hc3", .(
+    reference_profile = analysis_profile,
+    predictor,
+    outcome,
+    contrast,
+    reference_estimate = estimate,
+    reference_p_value = p_value
+  )]
+  reference_results <- merge(
+    reference_results,
+    model_outcome_sd[, .(
+      reference_profile = analysis_profile,
+      predictor,
+      outcome,
+      reference_outcome_sd = outcome_sd
+    )],
+    by = c("reference_profile", "predictor", "outcome"),
+    sort = FALSE
+  )
+  sensitivity_results <- results[inference_type == "hc3", .(
+    sensitivity_profile = analysis_profile,
+    predictor,
+    outcome,
+    contrast,
+    sensitivity_estimate = estimate,
+    sensitivity_p_value = p_value
+  )]
+
+  # Inner joins retain only combinations available in both selected profiles.
+  paired <- merge(
+    comparison_spec,
+    reference_results,
+    by = "reference_profile",
+    allow.cartesian = TRUE,
+    sort = FALSE
+  )
+  paired <- merge(
+    paired,
+    sensitivity_results,
+    by = c("sensitivity_profile", "predictor", "outcome", "contrast"),
+    sort = FALSE
+  )
+  paired[, estimate_change := sensitivity_estimate - reference_estimate]
+  paired[, estimate_change_sd := estimate_change / reference_outcome_sd]
+  displayed <- prepare_result_export(
+    data = paired,
+    outcome_settings = outcome_settings,
+    predictor_display_spec = predictor_display_spec
+  )
+  displayed <- displayed[, .(
+    reference_profile,
+    sensitivity_profile,
+    predictor = predictor_label,
+    outcome = outcome_label,
+    contrast,
+    reference_estimate = round(reference_estimate, 3),
+    reference_p_value = signif(reference_p_value, 3),
+    sensitivity_estimate = round(sensitivity_estimate, 3),
+    sensitivity_p_value = signif(sensitivity_p_value, 3),
+    estimate_change = round(estimate_change, 3),
+    estimate_change_sd = round(estimate_change_sd, 3)
+  )]
+
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  fwrite(displayed, path)
+  path
+}
+
 build_fluid_panel <- function(plots, labels) {
   # CSV order fills each row left-to-right, then moves to the next row.
   row_starts <- seq.int(1L, length(plots), by = 2L)
@@ -288,6 +364,30 @@ output_targets <- list(
       output_root = output_root
     ),
     pattern = map(profile_config),
+    format = "file"
+  ),
+  tar_target(
+    main_effect_outcome_sd,
+    data.table(
+      analysis_profile = main_effect_model$analysis_profile,
+      predictor = main_effect_model$predictor,
+      outcome = main_effect_model$outcome,
+      outcome_sd = sd(
+        main_effect_model$model_data[[main_effect_model$outcome]]
+      )
+    ),
+    pattern = map(main_effect_model)
+  ),
+  tar_target(
+    sensitivity_comparison_file,
+    write_sensitivity_comparison(
+      results = main_effect_results,
+      comparison_spec = sensitivity_comparison_spec,
+      model_outcome_sd = main_effect_outcome_sd,
+      outcome_settings = outcome_settings,
+      predictor_display_spec = predictor_display_spec,
+      path = file.path(output_root, "sensitivity_comparison.csv")
+    ),
     format = "file"
   ),
   tar_target(

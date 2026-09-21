@@ -14,6 +14,13 @@ constant_targets <- list(
     unique(model_outcome_spec[, .(analysis_profile)])
   ),
   tar_target(
+    sensitivity_comparison_spec,
+    data.table(
+      reference_profile = "biomarker",
+      sensitivity_profile = c("tst_sensitivity", "ahi_sensitivity", "waso_sensitivity")
+    )
+  ),
+  tar_target(
     predictors,
     c(
       "psg_tst",
