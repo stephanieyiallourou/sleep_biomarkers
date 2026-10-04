@@ -47,6 +47,7 @@ fit_interaction <- function(
     reduced_model = lm(reduced_formula, data = model_data),
     model_data = model_data,
     analysis_profile = analysis_profile,
+    cohort = "model_specific",
     predictor = predictor,
     outcome = outcome,
     moderator = moderator,
@@ -220,19 +221,23 @@ interaction_targets <- list(
   tar_target(interaction_moderator, "BP24h_dipper"),
   tar_target(interaction_moderator_label, "BP dipping"),
   tar_target(
+    interaction_model_spec,
+    model_spec[cohort == "model_specific"]
+  ),
+  tar_target(
     interaction_model,
     fit_interaction(
       data = shared_analysis_data,
-      analysis_profile = model_spec$analysis_profile,
-      predictor = model_spec$predictor,
-      outcome = model_spec$outcome,
-      extra_covariates = model_spec$extra_covariates[[1]],
+      analysis_profile = interaction_model_spec$analysis_profile,
+      predictor = interaction_model_spec$predictor,
+      outcome = interaction_model_spec$outcome,
+      extra_covariates = interaction_model_spec$extra_covariates[[1]],
       base_covariates = base_covariates,
       spline_covariates = spline_covariates,
       knot_probs = rcs_knot_probs,
       moderator = interaction_moderator
     ),
-    pattern = map(model_spec),
+    pattern = map(interaction_model_spec),
     iteration = "list"
   ),
   tar_target(

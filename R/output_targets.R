@@ -16,6 +16,7 @@ calculate_plot_predictions <- function(
   predictor_values <- model_bundle$model_data[[predictor]]
   prediction <- list(
     analysis_profile = model_bundle$analysis_profile,
+    cohort = model_bundle$cohort,
     predictor = predictor,
     outcome = model_bundle$outcome,
     predictions = prediction_data,
@@ -94,6 +95,7 @@ build_effect_plot <- function(
 
   data.table(
     analysis_profile = prediction_bundle$analysis_profile,
+    cohort = prediction_bundle$cohort,
     predictor = selected_predictor,
     outcome = selected_outcome,
     plot = list(plot)
@@ -356,20 +358,25 @@ output_targets <- list(
   tar_target(
     profile_result_files,
     write_profile_results(
-      analysis_profile = profile_config$analysis_profile,
-      results = main_effect_results,
-      fdr_results = main_effect_fdr_results,
+      analysis_profile = profile_cohort_spec$analysis_profile,
+      results = main_effect_results[cohort == profile_cohort_spec$cohort],
+      fdr_results = main_effect_fdr_results[cohort == profile_cohort_spec$cohort],
       outcome_settings = outcome_settings,
       predictor_display_spec = predictor_display_spec,
-      output_root = output_root
+      output_root = if (profile_cohort_spec$cohort == "model_specific") {
+        output_root
+      } else {
+        file.path(output_root, profile_cohort_spec$cohort)
+      }
     ),
-    pattern = map(profile_config),
+    pattern = map(profile_cohort_spec),
     format = "file"
   ),
   tar_target(
     main_effect_outcome_sd,
     data.table(
       analysis_profile = main_effect_model$analysis_profile,
+      cohort = main_effect_model$cohort,
       predictor = main_effect_model$predictor,
       outcome = main_effect_model$outcome,
       outcome_sd = sd(
@@ -381,9 +388,9 @@ output_targets <- list(
   tar_target(
     sensitivity_comparison_file,
     write_sensitivity_comparison(
-      results = main_effect_results,
+      results = main_effect_results[cohort == "model_specific"],
       comparison_spec = sensitivity_comparison_spec,
-      model_outcome_sd = main_effect_outcome_sd,
+      model_outcome_sd = main_effect_outcome_sd[cohort == "model_specific"],
       outcome_settings = outcome_settings,
       predictor_display_spec = predictor_display_spec,
       path = file.path(output_root, "sensitivity_comparison.csv")
@@ -393,17 +400,21 @@ output_targets <- list(
   tar_target(
     profile_panel_files,
     write_profile_panels(
-      analysis_profile = profile_config$analysis_profile,
-      plot_table = main_effect_plot,
+      analysis_profile = profile_cohort_spec$analysis_profile,
+      plot_table = main_effect_plot[cohort == profile_cohort_spec$cohort],
       outcome_settings = outcome_settings,
       settings = plot_export_settings,
       output_directory = file.path(
-        output_root,
-        profile_config$analysis_profile,
+        if (profile_cohort_spec$cohort == "model_specific") {
+          output_root
+        } else {
+          file.path(output_root, profile_cohort_spec$cohort)
+        },
+        profile_cohort_spec$analysis_profile,
         "plots"
       )
     ),
-    pattern = map(profile_config),
+    pattern = map(profile_cohort_spec),
     format = "file"
   )
 )

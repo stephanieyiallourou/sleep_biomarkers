@@ -50,6 +50,23 @@ prepare_shared_data <- function(
   data[]
 }
 
+prepare_complete_case_data <- function(
+  data,
+  model_outcome_spec,
+  predictors,
+  base_covariates
+) {
+  required_variables <- unique(c(
+    model_outcome_spec$outcome,
+    predictors,
+    base_covariates,
+    unlist(model_outcome_spec$extra_covariates, use.names = FALSE)
+  ))
+  complete_rows <- complete.cases(data[, ..required_variables])
+  # Retain all columns, not just those required to define the cohort.
+  data[complete_rows]
+}
+
 data_targets <- list(
   tar_target(
     main_data_file,
@@ -70,6 +87,17 @@ data_targets <- list(
       batch_data = imported_biomarker_batches,
       variable_exclusion_spec = variable_exclusion_spec,
       categorical_covariates = categorical_covariates
+    )
+  ),
+  tar_target(
+    standard_complete_case_data,
+    prepare_complete_case_data(
+      data = shared_analysis_data,
+      model_outcome_spec = model_outcome_spec[
+        analysis_profile %in% c("biomarker", "mri")
+      ],
+      predictors = predictors,
+      base_covariates = base_covariates
     )
   )
 )

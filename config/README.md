@@ -1,5 +1,30 @@
 # Analysis configuration
 
+## Common-cohort primary analyses
+
+`model_spec` retains every existing profile with `cohort = "model_specific"`
+and repeats only the `biomarker` and `mri` profiles with
+`cohort = "standard_complete"`. The latter use `standard_complete_case_data`:
+complete cases across the union of standard biomarker/MRI outcomes, all sleep
+predictors, base covariates, and those profiles' extra covariates. Existing
+exclusions and transformations apply before cohort selection. Sensitivity-only
+variables such as AHI and the disabled BP-dipping moderator do not determine
+this cohort.
+
+Common-cohort model preparation errors if it would exclude additional rows.
+Result tables distinguish `n_excluded_cohort` (relative to shared analysis data)
+from `n_excluded_missing` (within the selected input cohort), alongside
+`n_complete`. `primary_cohort_count_comparison` is an in-memory table comparing
+original and common-cohort model counts; it does not write a file.
+
+Formulas and inference methods are unchanged. Knots and percentile contrast
+endpoints are calculated from each fitted cohort, so original-versus-restricted
+contrasts may use different endpoints. FDR families are kept separate by cohort.
+Existing outputs retain their locations; common-cohort tables and plots go under
+`<output_root>/standard_complete/<analysis_profile>/results/` and `plots/`.
+The existing adjustment-sensitivity comparison export and disabled interaction
+pipeline use only `model_specific` models.
+
 ## Output directory
 
 Set `OUTPUT_DIR` in the project `.env` file to choose the root directory for result tables and plots, including interaction exports. If unset, it defaults to `outputs`. Relative paths are resolved from the project working directory. Leave the variable unset rather than setting it to an empty string to use the default.

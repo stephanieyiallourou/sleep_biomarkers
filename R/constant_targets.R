@@ -9,6 +9,30 @@ constant_targets <- list(
     model_outcome_spec,
     read_model_outcome_spec(model_outcome_file)
   ),
+  # Explicit profile–cohort combinations expanded into model_spec.
+  tar_target(
+    analysis_plan,
+    data.table(
+      analysis_profile = c(
+        "biomarker",
+        "mri",
+        "tst_sensitivity",
+        "ahi_sensitivity",
+        "waso_sensitivity",
+        "biomarker",
+        "mri"
+      ),
+      cohort = c(
+        "model_specific",
+        "model_specific",
+        "model_specific",
+        "model_specific",
+        "model_specific",
+        "standard_complete",
+        "standard_complete"
+      )
+    )
+  ),
   tar_target(
     profile_config,
     unique(model_outcome_spec[, .(analysis_profile)])

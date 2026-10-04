@@ -80,6 +80,8 @@ prepare_model_inputs <- function(
 fit_main_effect <- function(
   data,
   analysis_profile,
+  cohort,
+  n_source,
   predictor,
   outcome,
   extra_covariates,
@@ -112,6 +114,8 @@ fit_main_effect <- function(
     reduced_model = lm(reduced_formula, data = model_data),
     model_data = model_data,
     analysis_profile = analysis_profile,
+    cohort = cohort,
+    n_excluded_cohort = n_source - nrow(data),
     predictor = predictor,
     outcome = outcome,
     spline_knots = inputs$spline_knots,
@@ -239,6 +243,8 @@ extract_main_effect_results <- function(model_bundle, contrast_probs) {
       result <- copy(statistics)
       result[, `:=`(
         analysis_profile = model_bundle$analysis_profile,
+        cohort = model_bundle$cohort,
+        n_excluded_cohort = model_bundle$n_excluded_cohort,
         predictor = model_bundle$predictor,
         outcome = model_bundle$outcome,
         contrast = selected_contrast$contrast,
@@ -281,12 +287,16 @@ analysis_targets <- list(
   tar_target(
     model_spec,
     {
+      planned_outcomes <- merge(
+        analysis_plan,
+        model_outcome_spec,
+        by = "analysis_profile",
+        allow.cartesian = TRUE,
+        sort = FALSE
+      )
       specifications <- list()
-      for (outcome_index in seq_len(nrow(model_outcome_spec))) {
-        outcome_spec <- model_outcome_spec[
-          outcome_index,
-          .(analysis_profile, outcome, extra_covariates)
-        ]
+      for (outcome_index in seq_len(nrow(planned_outcomes))) {
+        outcome_spec <- planned_outcomes[outcome_index]
         # Keep predictor order, excluding variables already used for adjustment.
         eligible_predictors <- setdiff(
           predictors,
@@ -303,6 +313,7 @@ analysis_targets <- list(
         spec,
         c(
           "analysis_profile",
+          "cohort",
           "predictor",
           "outcome",
           "extra_covariates"
@@ -312,10 +323,20 @@ analysis_targets <- list(
     }
   ),
   tar_target(
+    profile_cohort_spec,
+    unique(model_spec[, .(analysis_profile, cohort)])
+  ),
+  tar_target(
     main_effect_model,
     fit_main_effect(
-      data = shared_analysis_data,
+      data = switch(
+        model_spec$cohort,
+        model_specific = shared_analysis_data,
+        standard_complete = standard_complete_case_data
+      ),
       analysis_profile = model_spec$analysis_profile,
+      cohort = model_spec$cohort,
+      n_source = nrow(shared_analysis_data),
       predictor = model_spec$predictor,
       outcome = model_spec$outcome,
       extra_covariates = model_spec$extra_covariates[[1]],
@@ -350,10 +371,26 @@ analysis_targets <- list(
       adjusted <- copy(main_effect_results[inference_type == "hc3"])
       adjusted[,
         q_value_fdr := p.adjust(p_value, method = fdr_method),
-        by = .(analysis_profile, predictor, outcome_family)
+        by = .(analysis_profile, cohort, predictor, outcome_family)
       ]
       adjusted[, significant_fdr := q_value_fdr < fdr_threshold]
       adjusted[]
+    }
+  ),
+  tar_target(
+    primary_cohort_count_comparison,
+    {
+      counts <- unique(main_effect_results[
+        analysis_profile %in% c("biomarker", "mri"),
+        .(analysis_profile, predictor, outcome, cohort, n_complete)
+      ])
+      comparison <- dcast(
+        counts,
+        analysis_profile + predictor + outcome ~ cohort,
+        value.var = "n_complete"
+      )
+      comparison[, additional_exclusions := model_specific - standard_complete]
+      comparison[]
     }
   )
 )
