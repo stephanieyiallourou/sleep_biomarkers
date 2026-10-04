@@ -43,8 +43,8 @@ list(
   constant_targets,
   data_targets,
   analysis_targets,
-  output_targets
+  output_targets,
+  exploration_targets
 
   # , interaction_targets
-  # , exploration_targets
 )
