@@ -1,6 +1,10 @@
 # Data-free checks
 
-Run from the repository root:
+## Mandatory agent boundary
+
+**Agents MUST NOT read any data files or run any code or command that could reveal study data.** Follow `AGENTS.md`. The commands below are intended to be data-free, not blanket permission to execute tests: first inspect each test's source and any invoked helpers, and confirm the exact command cannot access study inputs, `.env`, the project `_targets/` cache, exports, or sensitive logs. If uncertain, stop and ask. Never substitute a full pipeline run or cached-target inspection for these checks.
+
+Run from the repository root only after that source review:
 
 ```sh
 for test in tests/test-*.R; do Rscript --vanilla "$test"; done

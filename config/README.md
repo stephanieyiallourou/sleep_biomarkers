@@ -1,5 +1,9 @@
 # Analysis configuration
 
+## Agent confidentiality boundary
+
+**Agents MUST NOT read any data files or execute code that could reveal study data.** See `../AGENTS.md` for the mandatory rules. This document describes configuration semantics; it does not authorize agents to open configuration CSVs (including participant exclusion lists), inspect inputs or outputs, or run the pipeline. Instructions below to edit configuration are for human operators or specifically authorized tasks. Scientific changes also require explicit approval.
+
 ## Common-cohort primary analyses
 
 `model_spec` retains every existing profile with `cohort = "model_specific"`

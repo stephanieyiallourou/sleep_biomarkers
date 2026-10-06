@@ -1,4 +1,18 @@
-# Project invariants
+# Agent instructions
+
+## Data confidentiality — mandatory
+
+**Agents MUST NOT read any data files or run any code or command that could reveal study data. Source inspection is the default.**
+
+- Do not open, preview, search, copy, upload, or otherwise inspect data files. This includes raw and processed inputs, configuration CSV contents, participant identifiers, derived tables, exported results, plots, reports, and legacy analysis outputs. A file being tracked by Git does not make its contents safe to inspect.
+- Do not inspect the `_targets/` cache, serialized objects, study-related logs, or artifacts from previous runs. These may contain participant data or study results. Do not read `.env`; use `.env.sample` to understand variable names without exposing local settings.
+- Do not run the analysis, load cached targets, render reports, or execute code that reads or prints study inputs or results. This includes `tar_make()`, `tar_read()`, `tar_load()`, loading serialized objects, and sourcing `_targets.R` or arbitrary R scripts. Do not invoke remote synchronization recipes.
+- Do not use repository-wide content searches or tools that recursively read arbitrary files. Restrict inspection to explicitly selected source and documentation files. Source files containing embedded study values or outputs must be treated as data, not as safe source.
+- Data-free checks are permitted only after inspecting their source and confirming that the exact command cannot access study inputs, caches, outputs, or sensitive logs. A test name or “synthetic” label alone is not sufficient. When uncertain, do not run it.
+- Never include study data in tool calls, agent/reviewer prompts, messages, screenshots, logs, or external services. Delegated agents must follow these same restrictions; scope reviews to safe source/documentation changes.
+- A request to edit, debug, test, or “run the pipeline” is not permission to inspect or reveal data. Any exception requires explicit user authorization for the specific files, operation, and permitted disclosure **before** access. If the scope is unclear, ask first. Otherwise stop at source-only inspection.
+
+See `README.md` for repository navigation and operational boundaries, `tests/README.md` for data-free verification, and `config/README.md` for configuration semantics.
 
 ## Confirmed standards
 
@@ -18,10 +32,6 @@
 ## Scientific behaviour
 
 - Do not silently change analysis decisions during refactoring. Changes to covariates, exclusions, transformations, contrasts, correction families, and plotting limits require explicit user approval.
-
-## Agent conduct
-
-- Do not access study data or execute the analysis without explicit user permission. Source inspection is the default.
 
 ## Maintaining this file
 
