@@ -2,15 +2,34 @@
 make_biomarker_pairs <- function() {
   data.table(
     biomarker = c("pTau-217", "GFAP", "NfL", "Aβ42/40"),
-    plasma = c("log_ptau217_mean_conc_plasma", "gfap_mean_conc_plasma",
-               "nfl_mean_conc_plasma", "ab4240ratio_plasma"),
-    csf = c("log_ptau217_mean_conc_csf", "gfap_mean_conc_csf",
-            "nfl_mean_conc_csf", "ab4240ratio_csf")
+    plasma = c(
+      "log_ptau217_mean_conc_plasma",
+      "gfap_mean_conc_plasma",
+      "nfl_mean_conc_plasma",
+      "ab4240ratio_plasma"
+    ),
+    csf = c(
+      "log_ptau217_mean_conc_csf",
+      "gfap_mean_conc_csf",
+      "nfl_mean_conc_csf",
+      "ab4240ratio_csf"
+    )
   )
 }
 
-make_analysis_specs <- function(outcomes, plan, predictors, pairs, base_covariates) {
-  planned <- merge(plan, outcomes, by = "analysis_profile", allow.cartesian = TRUE)
+make_analysis_specs <- function(
+  outcomes,
+  plan,
+  predictors,
+  pairs,
+  base_covariates
+) {
+  planned <- merge(
+    plan,
+    outcomes,
+    by = "analysis_profile",
+    allow.cartesian = TRUE
+  )
   primary <- outcomes[analysis_profile %in% c("biomarker", "mri")]
   paired_outcomes <- c(pairs$plasma, pairs$csf)
   planned <- planned[cohort != "paired" | outcome %in% paired_outcomes]
@@ -20,12 +39,17 @@ make_analysis_specs <- function(outcomes, plan, predictors, pairs, base_covariat
     paired <- pairs[plasma == row$outcome | csf == row$outcome]
     sample_outcomes <- if (row$cohort == "paired") {
       c(paired$plasma, paired$csf)
-    } else row$outcome
+    } else {
+      row$outcome
+    }
     profile <- row$analysis_profile
-    profile_rows <- outcomes[analysis_profile == profile & outcome %in% sample_outcomes]
+    profile_rows <- outcomes[
+      analysis_profile == profile & outcome %in% sample_outcomes
+    ]
     reference_rows <- primary[outcome %in% sample_outcomes]
     sample_covariates <- unique(c(
-      base_covariates, unlist(profile_rows$extra_covariates),
+      base_covariates,
+      unlist(profile_rows$extra_covariates),
       unlist(reference_rows$extra_covariates)
     ))
     eligible <- setdiff(predictors, unlist(profile_rows$extra_covariates))
@@ -47,15 +71,27 @@ select_model_sample <- function(data, spec) {
   data[complete.cases(data[, ..variables])]
 }
 
-fit_planned_model <- function(data, spec, n_source, base_covariates,
-                              spline_covariates, knot_probs) {
+fit_planned_model <- function(
+  data,
+  spec,
+  n_source,
+  base_covariates,
+  spline_covariates,
+  knot_probs
+) {
   sample <- select_model_sample(data, spec)
   fit <- function(profile, extra) {
     fit_main_effect(
-      data = sample, analysis_profile = profile, cohort = spec$cohort,
-      n_source = n_source, predictor = spec$predictor, outcome = spec$outcome,
-      extra_covariates = extra, base_covariates = base_covariates,
-      spline_covariates = spline_covariates, knot_probs = knot_probs
+      data = sample,
+      analysis_profile = profile,
+      cohort = spec$cohort,
+      n_source = n_source,
+      predictor = spec$predictor,
+      outcome = spec$outcome,
+      extra_covariates = extra,
+      base_covariates = base_covariates,
+      spline_covariates = spline_covariates,
+      knot_probs = knot_probs
     )
   }
   model <- fit(spec$analysis_profile, spec$extra_covariates[[1]])
@@ -65,23 +101,40 @@ fit_planned_model <- function(data, spec, n_source, base_covariates,
   model$n_excluded_missing <- nrow(data) - nrow(sample)
   model$reference <- NULL
   if (spec$analysis_profile != spec$reference_profile) {
-    model$reference <- fit(spec$reference_profile, spec$reference_covariates[[1]])
+    model$reference <- fit(
+      spec$reference_profile,
+      spec$reference_covariates[[1]]
+    )
   }
   model
 }
 
 extract_matched_comparison <- function(model, contrast_probs) {
-  if (is.null(model$reference)) return(data.table())
+  if (is.null(model$reference)) {
+    return(data.table())
+  }
   reference <- extract_main_effect_results(model$reference, contrast_probs)
   sensitivity <- extract_main_effect_results(model, contrast_probs)
   keys <- c("cohort", "predictor", "outcome", "contrast", "inference_type")
   values <- c("estimate", "conf_low", "conf_high", "p_value")
-  reference <- reference[, c(keys, "analysis_profile", "n_complete", values), with = FALSE]
-  setnames(reference, c("analysis_profile", values),
-           c("reference_profile", paste0("reference_", values)))
-  sensitivity <- sensitivity[, c(keys, "analysis_profile", values), with = FALSE]
-  setnames(sensitivity, c("analysis_profile", values),
-           c("sensitivity_profile", paste0("sensitivity_", values)))
+  reference <- reference[,
+    c(keys, "analysis_profile", "n_complete", values),
+    with = FALSE
+  ]
+  setnames(
+    reference,
+    c("analysis_profile", values),
+    c("reference_profile", paste0("reference_", values))
+  )
+  sensitivity <- sensitivity[,
+    c(keys, "analysis_profile", values),
+    with = FALSE
+  ]
+  setnames(
+    sensitivity,
+    c("analysis_profile", values),
+    c("sensitivity_profile", paste0("sensitivity_", values))
+  )
   result <- merge(reference, sensitivity, by = keys)
   result[, `:=`(
     reference_outcome_sd = sd(model$reference$model_data[[model$outcome]]),

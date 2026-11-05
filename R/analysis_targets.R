@@ -288,8 +288,11 @@ analysis_targets <- list(
     model_spec,
     {
       make_analysis_specs(
-        model_outcome_spec, analysis_plan, predictors,
-        biomarker_pairs, base_covariates
+        model_outcome_spec,
+        analysis_plan,
+        predictors,
+        biomarker_pairs,
+        base_covariates
       )
     }
   ),

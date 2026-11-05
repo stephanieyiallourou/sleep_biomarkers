@@ -125,7 +125,10 @@ constant_targets <- list(
     outcome_settings,
     {
       settings <- fread(outcome_settings_file)
-      settings[outcome == "ab4240ratio_plasma", outcome_label := "Plasma Aβ42/40"]
+      settings[
+        outcome == "ab4240ratio_plasma",
+        outcome_label := "Plasma Aβ42/40"
+      ]
       settings[]
     }
   ),
