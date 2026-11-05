@@ -1,7 +1,7 @@
 {
   description = "Reproducible environment for the sleep biomarker analysis";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
   outputs = { nixpkgs, ... }:
     let
@@ -16,6 +16,11 @@
             visNetwork
             crew
             tarchetypes
+            quarto
+            knitr
+            base64enc
+            jsonlite
+            cowplot
             qs2
             dotenv
             car
