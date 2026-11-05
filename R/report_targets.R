@@ -76,13 +76,15 @@ write_report_payload <- function(
 publish_report <- function(shell, payload_file, output_root) {
   # The small Quarto shell is rendered separately: Pandoc need not process
   # hundreds of embedded plots/PDFs. Inject the already encoded payload once.
-  html_path <- shell[endsWith(shell, ".html")]
+  # tar_quarto also returns tracked HTML includes, such as controls.html.
+  html_path <- shell[basename(shell) == "results.html"]
+  stopifnot(length(html_path) == 1L)
   html <- paste(readLines(html_path, warn = FALSE), collapse = "\n")
   payload <- paste(readLines(payload_file, warn = FALSE), collapse = "\n")
   # JSON permits Unicode escapes; prevent labels from closing the script tag.
   payload <- gsub("<", "\\u003c", payload, fixed = TRUE)
   marker <- "<!-- REPORT_PAYLOAD -->"
-  stopifnot(length(html_path) == 1L, grepl(marker, html, fixed = TRUE))
+  stopifnot(grepl(marker, html, fixed = TRUE))
   pieces <- strsplit(html, marker, fixed = TRUE)[[1]]
   rendered <- paste0(
     pieces[[1]],

@@ -7,7 +7,7 @@
 Run from the repository root only after that source review:
 
 ```sh
-nix develop -c bash -c 'set -e; for test in tests/test-model-outcomes.R tests/test-variable-exclusions.R tests/test-paired-analysis.R tests/test-pipeline-definition.R tests/test-target-storage-format.R tests/test-report-shell.R tests/test-report.R; do Rscript --vanilla "$test"; done'
+nix develop -c bash -c 'set -e; for test in tests/test-model-outcomes.R tests/test-variable-exclusions.R tests/test-paired-analysis.R tests/test-pipeline-definition.R tests/test-target-storage-format.R tests/test-report-shell.R tests/test-report-publication.R tests/test-report.R; do Rscript --vanilla "$test"; done'
 node tests/test-report.js
 ```
 
@@ -23,6 +23,10 @@ These checks use synthetic CSVs, source definitions, and temporary stores. They 
   exclusions before transformation. Does not read configuration files.
 - `test-report-shell.R`: copies only the four static report sources to a fresh
   temporary directory, renders the data-free Quarto shell, and checks embedding.
+- `test-report-publication.R`: runs the actual `tar_quarto` → `publish_report`
+  handoff using copied static sources, an invented payload and a fresh temporary
+  target store. Confirms HTML includes are not mistaken for the rendered shell.
+  Parses only the publication helper, not the project's target definitions.
 - `test-report.R`: fits invented synthetic models, checks conventional/HC3 effects,
   matched comparisons including MRI, shared axes, cowplot PNG/PDF exports and
   demographics. Builds a synthetic payload and renders a copied shell in a fresh
