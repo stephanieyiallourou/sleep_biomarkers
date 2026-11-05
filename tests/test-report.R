@@ -205,6 +205,11 @@ local({
         inference_type == "standard"
     )
   )]
+  # Extra synthetic metadata exercises lossless JSON and HTML-safe streaming.
+  chosen[, `:=`(
+    metadata_note = '</script> & "Quoted" café',
+    metadata_precision = 0.12345678901234567
+  )]
   paths <- unlist(lapply(seq_len(nrow(chosen)), function(i) {
     write_plot_view(
       chosen[i],
@@ -316,11 +321,30 @@ local({
     export_settings
   )
   decoded <- jsonlite::read_json(payload)
+  stopifnot(identical(
+    sort(vapply(decoded$results, `[[`, numeric(1), "estimate")),
+    sort(result$estimate)
+  ))
   stopifnot(setequal(
     vapply(decoded$plots, `[[`, character(1), "plot_id"),
     chosen$plot_id
   ))
+  expected_metadata <- jsonlite::fromJSON(
+    jsonlite::toJSON(
+      chosen,
+      dataframe = "rows",
+      auto_unbox = TRUE,
+      digits = 17
+    ),
+    simplifyVector = FALSE
+  )
   for (asset in decoded$plots) {
+    expected <- expected_metadata[[match(asset$plot_id, chosen$plot_id)]]
+    stopifnot(
+      identical(asset[names(expected)], expected),
+      identical(asset$metadata_note, '</script> & "Quoted" café'),
+      identical(asset$metadata_precision, 0.12345678901234567)
+    )
     original_png <- paths[basename(paths) == paste0(asset$plot_id, ".png")]
     stopifnot(identical(
       asset$png,
@@ -355,12 +379,25 @@ local({
       recursive = TRUE
     ))
   )
+  batched_exploration <- unlist(lapply(seq_len(nrow(jobs)), function(i) {
+    write_plot_job(jobs[i], exploration_settings, file.path(tmp, "batched"))
+  }))
+  stopifnot(
+    setequal(basename(exploration_paths), basename(batched_exploration)),
+    all(endsWith(batched_exploration, ".png")),
+    identical(
+      unname(tools::md5sum(exploration_paths)),
+      unname(tools::md5sum(batched_exploration[
+        match(basename(exploration_paths), basename(batched_exploration))
+      ]))
+    )
+  )
   exploration_fragments <- vapply(
     seq_len(nrow(jobs)),
     function(i) {
       ids <- jobs$views[[i]]$plot_id
-      files <- exploration_paths[
-        tools::file_path_sans_ext(basename(exploration_paths)) %in% ids
+      files <- batched_exploration[
+        tools::file_path_sans_ext(basename(batched_exploration)) %in% ids
       ]
       write_report_plot_fragment(chosen, files, exploration_settings, tmp)
     },
@@ -398,6 +435,14 @@ local({
     !grepl('<script[^>]+src="(https?:|report\\.js)', document),
     !grepl('<link[^>]+href="(https?:|report\\.css)', document)
   )
+  embedded_json <- function(text) {
+    marker <- '<script id="report-data" type="application/json">'
+    start <- regexpr(marker, text, fixed = TRUE)
+    rest <- substring(text, start + attr(start, "match.length"))
+    end <- regexpr("</script>", rest, fixed = TRUE)
+    jsonlite::fromJSON(substring(rest, 1L, end - 1L), simplifyVector = FALSE)
+  }
+  stopifnot(identical(embedded_json(document), decoded))
   exploration_html <- publish_report(
     "results.html",
     exploration_payload,
@@ -411,7 +456,8 @@ local({
   stopifnot(
     basename(exploration_html) == "sleep-biomarkers-exploration.html",
     !grepl("data:application/pdf", lightweight_document, fixed = TRUE),
-    grepl('id="show-observed-points"', lightweight_document, fixed = TRUE)
+    grepl('id="show-observed-points"', lightweight_document, fixed = TRUE),
+    identical(embedded_json(lightweight_document), lightweight)
   )
   cat(
     "PASS: scatter variants, PNG-only exploration, synthetic inference, comparisons, axes, cowplot PNG/PDF exports, demographics and self-contained Quarto report\n"

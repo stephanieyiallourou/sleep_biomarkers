@@ -40,7 +40,7 @@ write_report_plot_fragment <- function(
       asset,
       dataframe = "rows",
       auto_unbox = TRUE,
-      digits = NA,
+      digits = 17,
       na = "null",
       null = "null"
     )
@@ -119,7 +119,7 @@ write_report_payload <- function(
     tables,
     dataframe = "rows",
     auto_unbox = TRUE,
-    digits = NA,
+    digits = 17,
     na = "null",
     null = "null"
   )
