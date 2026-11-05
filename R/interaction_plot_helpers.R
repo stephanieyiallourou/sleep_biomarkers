@@ -3,7 +3,7 @@
 calculate_plot_predictions <- function(
   model_bundle,
   conf_level,
-  moderator = NULL
+  moderator
 ) {
   prediction_data <- as.data.table(marginaleffects::plot_predictions(
     model_bundle$full_model,

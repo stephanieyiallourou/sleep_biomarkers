@@ -74,15 +74,21 @@ Edit `outcome_settings.csv` with one row per outcome:
 
 - `outcome`: exact analysis column name, matching `model_outcomes.csv`.
 - `outcome_label`: individual-plot y-axis label and readable label in result exports.
-- `panel_label`: short label for composite panels.
+- `panel_label`: legacy panel label; active cowplot panels use automatic letters.
 - `y_min`, `y_max`: legacy limits, no longer used by active main-effect plots.
   The disabled interaction plots still use them.
 - `outcome_family`: FDR correction family (`plasma`, `csf`, or `mri` in the current analyses). Changing this is a statistical decision: it changes which contrast p-values are adjusted together.
-- `panel`: `fluid` or `mri`, selecting the panel and its labelling style. This is independent of FDR family membership.
+- `panel`: `fluid` or `mri`, selecting grouped views independently of FDR family.
 
-Within each panel, CSV row order determines placement: left-to-right in two columns, then top-to-bottom. Fluid panels use the first outcome's `panel_label` for each pair; MRI panels label individual plots. An odd number of outcomes leaves the final slot empty. To reorder plots, move their CSV rows; explicit row/column fields are not needed.
+`report_plot_spec` defines available individual/grouped views and their ordered
+outcome list-columns. MRI panels follow CSV row order. Fluid panels follow
+`biomarker_pairs`, with plasma then CSF adjacent for each biomarker. Both use
+two-column cowplot panels with automatic letter labels; an odd number leaves
+the final slot empty. Paired individual views show both fluids together.
 
-Each individual plot target returns one table row with its profile, predictor, outcome, and a plot list-column. Panel exports filter this aggregated table by profile and predictor, select panel membership from the available outcomes, and match plots to CSV row order. They do not need a separate model-specification lookup. The configuration is assumed to provide all plots needed for each selected panel; there is no separate completeness check. The two existing panel styles and filename suffixes remain defined in R; their builders receive only ordered plots and labels.
+`report_plot_files` branches over these specification rows and writes PNG/PDF
+files for each view. Plot objects are constructed by the export helper from
+cached prediction tables; no model fitting occurs in the plot export.
 
 Quote labels containing commas, as in `"pTau-217 (log, pg/mL)"`. This file is tracked by `targets` and read into one `outcome_settings` target used directly by results, plots, and exports. Display edits may re-trigger downstream FDR processing, but not model fitting.
 
