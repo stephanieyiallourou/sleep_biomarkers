@@ -7,7 +7,8 @@
 Run from the repository root only after that source review:
 
 ```sh
-for test in tests/test-*.R; do Rscript --vanilla "$test"; done
+nix develop -c bash -c 'set -e; for test in tests/test-model-outcomes.R tests/test-variable-exclusions.R tests/test-paired-analysis.R tests/test-pipeline-definition.R tests/test-target-storage-format.R tests/test-report-shell.R tests/test-report.R; do Rscript --vanilla "$test"; done'
+node tests/test-report.js
 ```
 
 These checks use synthetic CSVs, source definitions, and temporary stores. They do not load `.env`, read study inputs, inspect the project `_targets/` cache, or fit study models.
@@ -16,5 +17,21 @@ These checks use synthetic CSVs, source definitions, and temporary stores. They 
 - `test-variable-exclusions.R`: CSV-to-exclusion-specification parsing.
 - `test-pipeline-definition.R`: constructs the active target definitions and dependency graph, treating warnings as failures. Preserves the entrypoint's storage format, uses an empty temporary store, and disables outdated-status inspection.
 - `test-target-storage-format.R`: runs a tiny synthetic integer pipeline in a temporary store to reproduce an inspection-harness bug. Adding dynamic branching while inspecting a QS cache with a default-RDS entrypoint can emit `unknown input format`. Preserving the actual entrypoint's `format = "qs"` removes the warning.
+
+- `test-paired-analysis.R`: invented measurement/covariate fixtures test paired
+  selection, identical reference samples, percentile contrasts, and whole-CSF
+  exclusions before transformation. Does not read configuration files.
+- `test-report-shell.R`: copies only the four static report sources to a fresh
+  temporary directory, renders the data-free Quarto shell, and checks embedding.
+- `test-report.R`: fits invented synthetic models, checks conventional/HC3 effects,
+  matched comparisons including MRI, shared axes, cowplot PNG/PDF exports and
+  demographics. Builds a synthetic payload and renders a copied shell in a fresh
+  temporary directory. Never renders the actual study report or reads exports.
+- `test-report.js`: tests selection filtering and full-precision CSV escaping using
+  in-memory invented rows. It reads only the static JavaScript module. Node is a
+  verification-only tool; use an ephemeral Nix Node package if it is unavailable.
+
+Do not replace these explicit test commands with a study pipeline run. Report
+checks construct **synthetic** outputs only and remove their temporary directories.
 
 A successful definition check is not evidence that study data or cached model objects are valid. It validates construction, not analysis execution.

@@ -17,7 +17,11 @@ Any exception requires explicit user authorization for the specific files, opera
 - `R/constant_targets.R`: analysis specifications and configuration targets.
 - `R/data_targets.R`: input paths and data preparation.
 - `R/analysis_targets.R`: modelling and inference.
-- `R/output_targets.R`: result and plot exports.
+- `R/output_targets.R`: conventional/HC3 predictions, shared axes, cowplot PNG/PDF views, result exports.
+- `R/cohort_helpers.R`: per-biomarker sample matching and sensitivity reference fits.
+- `R/demographics_targets.R`: aggregate cohort summaries.
+- `R/report_targets.R` and `report/`: self-contained Quarto HTML and selector UI.
+- `docs/report-plan.md`: approved analysis/report specification.
 - `R/exploration_targets.R`: exploratory targets.
 - `R/interaction_targets.R`: interaction definitions; currently disabled in `_targets.R`.
 - `config/README.md`: configuration semantics and scientific consequences of edits.
@@ -29,7 +33,7 @@ Do not enable disabled analyses or change scientific decisions without explicit 
 
 ## Environment setup
 
-Run environment commands from the repository root. The project provides `nix develop`; `.envrc` also selects this flake for users who have configured direnv. Entering the environment does not authorize execution of analysis code.
+Run environment commands from the repository root. The project provides `nix develop`, pinned to `nixos-unstable`; `.envrc` also selects this flake for users who have configured direnv. The environment includes Quarto, its R interface, and cowplot. Entering the environment does not authorize execution of analysis code.
 
 For a human operator or an explicitly authorized setup task, `.env.sample` documents the machine-specific input variables. Create a local, untracked `.env` and configure:
 
@@ -43,7 +47,7 @@ Agents must not read the resulting `.env` or verify these paths by opening input
 
 The entrypoint is `_targets.R`; the standard full-run entrypoint is `targets::tar_make()` from the repository root. **This is not a data-free check and agents must not execute it without the specific authorization described above.** Selected-target runs also may read study data and fit models; they are subject to the same restriction.
 
-The active groups are constants, data, analysis, output, and exploration. Interaction targets are commented out. Execution uses a local `crew` controller with available CPU cores minus one, single-threaded numerical/data-table operations inside workers, and QS target storage. Memory requirements are not documented; do not assume a full run is inexpensive or change concurrency without agreement.
+The active groups are constants, data, analysis, output, demographics, report, and exploration. Interaction targets are commented out. Execution uses a local `crew` controller with available CPU cores minus one, single-threaded numerical/data-table operations inside workers, and QS target storage. Memory requirements are not documented; do not assume a full run is inexpensive or change concurrency without agreement.
 
 `targets` can reuse its existing store when rerunning. Agents must not inspect, invalidate, delete, overwrite, or synchronize `_targets/` to diagnose a problem without specific authorization. Status, error, and log inspection must also be assessed for possible disclosure before use. The source-only definition check described in `tests/README.md` is not evidence that study inputs or cached models are valid.
 

@@ -1,0 +1,13 @@
+body { max-width: 1400px; margin: auto; }
+.report-tabs, .controls, .downloads { display: flex; gap: .8rem; flex-wrap: wrap; margin: 1rem 0; }
+.report-tabs button, .downloads a { border: 1px solid #aaa; border-radius: .3rem; padding: .5rem .8rem; background: white; color: #174b70; }
+.report-tabs button[aria-pressed="true"] { background: #174b70; color: white; }
+.controls label { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; }
+.controls select { max-width: 24rem; padding: .35rem; }
+.report-plot { display: block; max-width: 100%; height: auto; }
+.table-scroll { overflow-x: auto; margin: 1rem 0 2rem; }
+.report-table { width: 100%; font-size: .9rem; border-collapse: collapse; }
+.report-table th, .report-table td { text-align: left; padding: .5rem; border-bottom: 1px solid #ddd; white-space: nowrap; }
+.report-table thead { background: #f1f4f6; }
+.report-table caption { text-align: left; font-weight: bold; color: inherit; }
+[hidden] { display: none !important; }

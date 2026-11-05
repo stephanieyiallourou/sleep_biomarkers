@@ -1,0 +1,30 @@
+---
+title: "Sleep and biomarkers"
+format:
+  html:
+    embed-resources: true
+    toc: false
+    css: report.css
+    include-after-body: controls.html
+execute:
+  echo: false
+---
+
+```{=html}
+<nav class="report-tabs" aria-label="Report sections">
+  <button type="button" data-tab="primary" aria-pressed="true">Primary</button>
+  <button type="button" data-tab="secondary" aria-pressed="false">Secondary</button>
+  <button type="button" data-tab="demographics" aria-pressed="false">Demographics</button>
+</nav>
+<section id="primary" class="report-section" aria-label="Primary">
+  <h2>Primary</h2><div class="controls"></div><div class="contents"></div>
+</section>
+<section id="secondary" class="report-section" aria-label="Secondary" hidden>
+  <h2>Secondary</h2><div class="controls"></div><div class="contents"></div>
+</section>
+<section id="demographics" class="report-section" aria-label="Demographics" hidden>
+  <h2>Demographics</h2><div class="controls"></div><div class="contents"></div>
+</section>
+<noscript>Enable JavaScript to select tables, plots, and downloads in this offline report.</noscript>
+<!-- REPORT_PAYLOAD -->
+```

@@ -28,6 +28,7 @@ tar_option_set(
     "marginaleffects",
     "ggplot2",
     "ggpubr",
+    "cowplot",
     "sandwich",
     "lmtest"
   ),
@@ -44,6 +45,8 @@ list(
   data_targets,
   analysis_targets,
   output_targets,
+  demographics_targets,
+  report_targets,
   exploration_targets
 
   # , interaction_targets
