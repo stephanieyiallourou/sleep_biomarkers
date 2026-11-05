@@ -11,6 +11,11 @@ execute:
 ---
 
 ```{=html}
+<div class="global-controls">
+  <label><input type="checkbox" id="show-observed-points"> Show observed points (all plots)</label>
+  <span id="report-mode"></span>
+  <p id="points-note" hidden>Points are unadjusted observations from each model’s sample, on the modelled outcome scale. Curves are adjusted predictions. Points outside the shared display limits are clipped.</p>
+</div>
 <nav class="report-tabs" aria-label="Report sections">
   <button type="button" data-tab="primary" aria-pressed="true">Primary</button>
   <button type="button" data-tab="secondary" aria-pressed="false">Secondary</button>

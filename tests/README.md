@@ -9,6 +9,7 @@ Run from the repository root only after that source review:
 ```sh
 nix develop -c bash -c 'set -e; for test in tests/test-model-outcomes.R tests/test-variable-exclusions.R tests/test-paired-analysis.R tests/test-pipeline-definition.R tests/test-target-storage-format.R tests/test-report-shell.R tests/test-report-publication.R tests/test-report.R; do Rscript --vanilla "$test"; done'
 node tests/test-report.js
+node tests/test-report-ui.js
 ```
 
 These checks use synthetic CSVs, source definitions, and temporary stores. They do not load `.env`, read study inputs, inspect the project `_targets/` cache, or fit study models.
@@ -37,5 +38,12 @@ These checks use synthetic CSVs, source definitions, and temporary stores. They 
 
 Do not replace these explicit test commands with a study pipeline run. Report
 checks construct **synthetic** outputs only and remove their temporary directories.
+
+The report integration check also verifies exact model-sample scatter layers,
+unchanged axes with/without points, both image variants, PNG-only exploration
+exports/payloads, and distinct report paths. `test-report-ui.js` runs the real UI
+event handlers in a minimal DOM harness using invented records: global toggling
+updates both tabs/downloads without resetting selectors, and exploration has no
+PDF links. This is a functional DOM test, not a visual browser test.
 
 A successful definition check is not evidence that study data or cached model objects are valid. It validates construction, not analysis execution.

@@ -62,6 +62,36 @@ predict_model_curves <- function(model, conf_level, x_probs) {
   rbindlist(predictions)
 }
 
+extract_plot_observations <- function(model) {
+  # Use the exact fitted sample and modelled outcome scale. Matched references
+  # have the same rows, so overlay plots need just one set of observations.
+  data.table(
+    analysis_profile = model$analysis_profile,
+    cohort = model$cohort,
+    predictor = model$predictor,
+    outcome = model$outcome,
+    x = model$model_data[[model$predictor]],
+    y = model$model_data[[model$outcome]]
+  )
+}
+
+make_report_render_settings <- function(mode, settings) {
+  mode <- match.arg(mode, c("publication", "exploration"))
+  settings$mode <- mode
+  settings$dpi <- if (mode == "exploration") 100 else settings$dpi
+  settings$formats <- if (mode == "exploration") "png" else c("png", "pdf")
+  settings
+}
+
+make_scatter_variants <- function(specifications) {
+  rbindlist(lapply(c(FALSE, TRUE), function(enabled) {
+    spec <- copy(specifications)
+    spec[, show_points := enabled]
+    spec[, plot_id := paste0(plot_id, if (enabled) "__points" else "__curves")]
+    spec[]
+  }))
+}
+
 make_x_limits <- function(data, predictors, probs) {
   rbindlist(lapply(predictors, function(variable) {
     limits <- quantile(data[[variable]], probs, na.rm = TRUE)
@@ -172,7 +202,9 @@ build_report_plot <- function(
   x_limits,
   y_limits,
   settings,
-  predictor_labels
+  predictor_labels,
+  observations = NULL,
+  show_points = FALSE
 ) {
   curves <- predictions[
     analysis_profile == spec$analysis_profile &
@@ -189,10 +221,28 @@ build_report_plot <- function(
   plots <- lapply(spec$outcomes[[1]], function(selected_outcome) {
     y_axis <- y_limits[outcome == selected_outcome]
     label <- settings[outcome == selected_outcome, outcome_label]
-    ggplot(
+    plot <- ggplot(
       curves[outcome == selected_outcome],
       aes(x = x, y = estimate, colour = curve_role, fill = curve_role)
-    ) +
+    )
+    if (show_points) {
+      points <- observations[
+        analysis_profile == spec$analysis_profile &
+          cohort == spec$cohort &
+          predictor == spec$predictor &
+          outcome == selected_outcome
+      ]
+      plot <- plot +
+        geom_point(
+          data = points,
+          aes(x = x, y = y),
+          inherit.aes = FALSE,
+          colour = "#555555",
+          alpha = .3,
+          size = .8
+        )
+    }
+    plot +
       geom_ribbon(
         aes(ymin = conf_low, ymax = conf_high),
         alpha = .15,
@@ -238,7 +288,9 @@ write_plot_view <- function(
   settings,
   predictor_labels,
   export_settings,
-  output_root
+  output_root,
+  observations = NULL,
+  show_points = FALSE
 ) {
   plot <- build_report_plot(
     spec,
@@ -246,11 +298,21 @@ write_plot_view <- function(
     x_limits,
     y_limits,
     settings,
-    predictor_labels
+    predictor_labels,
+    observations,
+    show_points
   )
-  directory <- file.path(output_root, "report-assets", "plots")
+  directory <- file.path(
+    output_root,
+    "report-assets",
+    export_settings$mode,
+    "plots"
+  )
   dir.create(directory, recursive = TRUE, showWarnings = FALSE)
-  paths <- file.path(directory, paste0(spec$plot_id, c(".png", ".pdf")))
+  paths <- file.path(
+    directory,
+    paste0(spec$plot_id, ".", export_settings$formats)
+  )
   n <- length(spec$outcomes[[1]])
   width <- if (n == 1L) 6 else export_settings$width
   height <- if (n <= 2L) 4 else 3.5 * ceiling(n / 2)
@@ -320,6 +382,17 @@ write_comparison_export <- function(
 }
 
 output_targets <- list(
+  # Change only this target to select the lightweight PNG-only report.
+  tar_target(report_mode, "publication"),
+  tar_target(
+    report_render_settings,
+    make_report_render_settings(report_mode, plot_export_settings)
+  ),
+  tar_target(
+    main_effect_observations,
+    extract_plot_observations(main_effect_model),
+    pattern = map(main_effect_model)
+  ),
   tar_target(
     main_effect_prediction,
     predict_model_curves(main_effect_model, plot_conf_level, plot_x_probs),
@@ -335,7 +408,9 @@ output_targets <- list(
   ),
   tar_target(
     report_plot_spec,
-    make_plot_specs(main_effect_prediction, outcome_settings, biomarker_pairs)
+    make_scatter_variants(
+      make_plot_specs(main_effect_prediction, outcome_settings, biomarker_pairs)
+    )
   ),
   tar_target(
     report_plot_files,
@@ -346,8 +421,10 @@ output_targets <- list(
       plot_y_limits,
       outcome_settings,
       predictor_display_spec,
-      plot_export_settings,
-      output_root
+      report_render_settings,
+      output_root,
+      main_effect_observations,
+      show_points = report_plot_spec$show_points
     ),
     pattern = map(report_plot_spec),
     format = "file"

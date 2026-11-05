@@ -25,14 +25,18 @@
       row.inference_type === view.inference_type && outcomes.includes(row.outcome) &&
       row[comparison ? "sensitivity_profile" : "analysis_profile"] === view.analysis_profile);
   }
+  const scatterViews = (views, enabled) => views.filter(view => view.show_points === enabled);
   // Pure functions are exported only for data-free Node tests.
-  if (typeof module !== "undefined") module.exports = { adjustment, toCsv, filterView };
+  if (typeof module !== "undefined") module.exports = { adjustment, toCsv, filterView, scatterViews };
   if (typeof document === "undefined") return;
 
   document.addEventListener("DOMContentLoaded", () => {
     const payload = document.getElementById("report-data");
     if (!payload) return; // The data-free Quarto shell has no result payload.
     const data = JSON.parse(payload.textContent);
+    let showPoints = false;
+    document.getElementById("report-mode").textContent = data.report_mode === "exploration"
+      ? "Exploration · 100 dpi · PNG only" : "Publication · PNG + PDF";
     const predictorLabels = Object.fromEntries(data.predictors.map(r => [r.predictor, r.predictor_label]));
     const label = value => predictorLabels[value] || labels[value] || value;
     const urls = new Map();
@@ -90,7 +94,7 @@
       parent.append(img);
       const downloads = element("div", null, "downloads"); parent.append(downloads);
       download(downloads, "Download PNG", view.png, `${view.plot_id}.png`);
-      download(downloads, "Download PDF", view.pdf, `${view.plot_id}.pdf`);
+      if (view.pdf) download(downloads, "Download PDF", view.pdf, `${view.plot_id}.pdf`);
       let rows = filterView(data.results, view);
       // Conventional downloads, like the display, do not offer HC3-only q-values.
       if (view.inference_type === "standard") rows = rows.map(({ q_value_fdr, ...rest }) => rest);
@@ -122,7 +126,7 @@
     function renderPrimary() {
       const root = document.getElementById("primary"), controls = root.querySelector(".controls"), contents = root.querySelector(".contents");
       controls.replaceChildren(); contents.replaceChildren();
-      const views = data.plots.filter(v => v.cohort === "model_specific" && adjustment(v.analysis_profile) === "primary" && v.selection.startsWith("all_") && v.plot_view === "isolated");
+      const views = scatterViews(data.plots, showPoints).filter(v => v.cohort === "model_specific" && adjustment(v.analysis_profile) === "primary" && v.selection.startsWith("all_") && v.plot_view === "isolated");
       for (const [key, title, options] of [
         ["predictor", "Sleep predictor", unique(views.map(v => v.predictor))],
         ["inference_type", "Inference", ["standard", "hc3"]],
@@ -135,7 +139,7 @@
     function renderSecondary() {
       const root = document.getElementById("secondary"), controls = root.querySelector(".controls"), contents = root.querySelector(".contents");
       controls.replaceChildren(); contents.replaceChildren();
-      let choices = data.plots;
+      let choices = scatterViews(data.plots, showPoints);
       const fields = [["cohort", "Cohort"], ["adjustment", "Adjustment"], ["predictor", "Sleep predictor"],
                       ["selection", "Outcome"], ["inference_type", "Inference"], ["plot_view", "Plot view"]];
       for (const [key, title] of fields) {
@@ -177,6 +181,11 @@
       document.querySelectorAll(".report-section").forEach(section => { section.hidden = section.id !== button.dataset.tab; });
       document.querySelectorAll("[data-tab]").forEach(tab => tab.setAttribute("aria-pressed", String(tab === button)));
     }));
+    document.getElementById("show-observed-points").addEventListener("change", event => {
+      showPoints = event.target.checked;
+      document.getElementById("points-note").hidden = !showPoints;
+      renderPrimary(); renderSecondary();
+    });
     renderPrimary(); renderSecondary(); renderDemographics();
   });
 })();

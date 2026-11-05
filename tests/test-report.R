@@ -11,7 +11,17 @@ source("R/cohort_helpers.R")
 source("R/analysis_targets.R")
 source("R/output_targets.R")
 source("R/demographics_targets.R")
-source("R/report_targets.R")
+# Load only helpers, not tar_quarto definitions that discover project files.
+for (expr in as.list(parse("R/report_targets.R"))) {
+  if (
+    is.call(expr) &&
+      identical(expr[[1]], as.name("<-")) &&
+      is.call(expr[[3]]) &&
+      identical(expr[[3]][[1]], as.name("function"))
+  ) {
+    eval(expr)
+  }
+}
 
 local({
   tmp <- tempfile("synthetic-report-")
@@ -105,7 +115,16 @@ local({
   xlimits <- make_x_limits(fixture, "sleep", c(.03, .97))
   ylimits <- make_y_limits(curves, xlimits)
   stopifnot(nrow(ylimits) == 3L, all(ylimits$y_min < ylimits$y_max))
-  specs <- make_plot_specs(curves, settings, pairs)
+  observations <- rbindlist(lapply(models, extract_plot_observations))
+  stopifnot(
+    !any(
+      c("subject_id", "inference_type", "curve_role") %in% names(observations)
+    )
+  )
+  specs <- make_scatter_variants(make_plot_specs(curves, settings, pairs))
+  stopifnot(
+    nrow(specs[show_points == TRUE]) == nrow(specs[show_points == FALSE])
+  )
   stopifnot(
     !anyDuplicated(specs$plot_id),
     all(lengths(specs[cohort == "paired", outcomes]) == 2L),
@@ -114,7 +133,56 @@ local({
         specs$analysis_profile %in% c("biomarker", "mri")
     )
   )
-  export_settings <- list(width = 8, dpi = 72, background = "white")
+  export_settings <- make_report_render_settings(
+    "publication",
+    list(width = 8, dpi = 72, background = "white")
+  )
+  exploration_settings <- make_report_render_settings(
+    "exploration",
+    export_settings
+  )
+  stopifnot(
+    exploration_settings$dpi == 100,
+    identical(exploration_settings$formats, "png"),
+    export_settings$dpi == 72
+  )
+  single <- specs[selection == "p" & plot_view == "isolated"][1]
+  plain <- build_report_plot(
+    single,
+    curves,
+    xlimits,
+    ylimits,
+    settings,
+    labels,
+    observations,
+    show_points = FALSE
+  )
+  scatter <- build_report_plot(
+    single,
+    curves,
+    xlimits,
+    ylimits,
+    settings,
+    labels,
+    observations,
+    show_points = TRUE
+  )
+  expected_points <- observations[
+    analysis_profile == single$analysis_profile &
+      cohort == single$cohort &
+      predictor == single$predictor &
+      outcome == "p"
+  ]
+  stopifnot(
+    !any(vapply(
+      plain$layers,
+      function(x) inherits(x$geom, "GeomPoint"),
+      logical(1)
+    )),
+    inherits(scatter$layers[[1]]$geom, "GeomPoint"),
+    identical(scatter$layers[[1]]$data, expected_points),
+    identical(plain$coordinates$limits, scatter$coordinates$limits)
+  )
   # Exercise each plot layout/inference without rendering every duplicate view.
   chosen <- specs[c(
     which(
@@ -145,7 +213,9 @@ local({
       settings,
       labels,
       export_settings,
-      tmp
+      tmp,
+      observations,
+      show_points = chosen$show_points[[i]]
     )
   }))
   stopifnot(all(file.exists(paths)), all(file.info(paths)$size > 0))
@@ -185,7 +255,8 @@ local({
     demographics,
     settings,
     labels,
-    tmp
+    tmp,
+    export_settings
   )
   decoded <- jsonlite::read_json(payload)
   stopifnot(
@@ -193,6 +264,46 @@ local({
     !"model_data" %in% names(decoded),
     startsWith(decoded$plots[[1]]$png, "data:image/png;base64,"),
     startsWith(decoded$plots[[1]]$pdf, "data:application/pdf;base64,")
+  )
+  exploration_paths <- unlist(lapply(seq_len(nrow(chosen)), function(i) {
+    write_plot_view(
+      chosen[i],
+      curves,
+      xlimits,
+      ylimits,
+      settings,
+      labels,
+      exploration_settings,
+      tmp,
+      observations,
+      chosen$show_points[[i]]
+    )
+  }))
+  stopifnot(
+    all(endsWith(exploration_paths, ".png")),
+    !length(list.files(
+      file.path(tmp, "report-assets", "exploration"),
+      pattern = "\\.pdf$",
+      recursive = TRUE
+    ))
+  )
+  exploration_payload <- write_report_payload(
+    chosen,
+    exploration_paths,
+    result,
+    fdr,
+    comparisons,
+    demographics,
+    settings,
+    labels,
+    tmp,
+    exploration_settings
+  )
+  lightweight <- jsonlite::read_json(exploration_payload)
+  stopifnot(
+    lightweight$report_mode == "exploration",
+    all(vapply(lightweight$plots, function(x) is.null(x$pdf), logical(1))),
+    !any(c("observations", "model_data") %in% names(lightweight))
   )
   # Copy only reviewed static report sources. Quarto runs outside the repository.
   for (file in c("results.qmd", "report.css", "controls.html", "report.js")) {
@@ -209,7 +320,22 @@ local({
     !grepl('<script[^>]+src="(https?:|report\\.js)', document),
     !grepl('<link[^>]+href="(https?:|report\\.css)', document)
   )
+  exploration_html <- publish_report(
+    "results.html",
+    exploration_payload,
+    tmp,
+    "exploration"
+  )
+  lightweight_document <- paste(
+    readLines(exploration_html, warn = FALSE),
+    collapse = "\n"
+  )
+  stopifnot(
+    basename(exploration_html) == "sleep-biomarkers-exploration.html",
+    !grepl("data:application/pdf", lightweight_document, fixed = TRUE),
+    grepl('id="show-observed-points"', lightweight_document, fixed = TRUE)
+  )
   cat(
-    "PASS: synthetic inference, comparisons, axes, cowplot PNG/PDF exports, demographics and self-contained Quarto report\n"
+    "PASS: scatter variants, PNG-only exploration, synthetic inference, comparisons, axes, cowplot PNG/PDF exports, demographics and self-contained Quarto report\n"
   )
 })

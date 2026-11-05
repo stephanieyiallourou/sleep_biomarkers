@@ -1,5 +1,6 @@
-# Payload contains only aggregate tables and exported figures, never model objects
-# or participant-level data. All input files are explicit targets dependencies.
+# Payload contains aggregate tables and exported figures, never model objects
+# or raw observation records. Scatter figures display approved individual
+# measurements without identifiers. All files are explicit targets dependencies.
 write_report_payload <- function(
   plot_specs,
   plot_files,
@@ -9,7 +10,8 @@ write_report_payload <- function(
   demographics,
   settings,
   predictor_labels,
-  output_root
+  output_root,
+  render_settings
 ) {
   assets <- copy(plot_specs)
   png_paths <- plot_files[endsWith(plot_files, ".png")]
@@ -26,18 +28,20 @@ write_report_payload <- function(
       character(1)
     )
   ]
-  assets[,
-    pdf := vapply(
-      plot_id,
-      function(id) {
-        base64enc::dataURI(
-          file = pdf_paths[match(paste0(id, ".pdf"), basename(pdf_paths))],
-          mime = "application/pdf"
-        )
-      },
-      character(1)
-    )
-  ]
+  if ("pdf" %in% render_settings$formats) {
+    assets[,
+      pdf := vapply(
+        plot_id,
+        function(id) {
+          base64enc::dataURI(
+            file = pdf_paths[match(paste0(id, ".pdf"), basename(pdf_paths))],
+            mime = "application/pdf"
+          )
+        },
+        character(1)
+      )
+    ]
+  }
   keys <- c(
     "analysis_profile",
     "cohort",
@@ -49,6 +53,7 @@ write_report_payload <- function(
   q_values <- fdr_results[, c(keys, "q_value_fdr"), with = FALSE]
   table <- merge(results, q_values, by = keys, all.x = TRUE, sort = FALSE)
   payload <- list(
+    report_mode = render_settings$mode,
     plots = assets,
     results = prepare_result_export(table, settings, predictor_labels),
     comparisons = prepare_result_export(
@@ -59,7 +64,12 @@ write_report_payload <- function(
     demographics = demographics,
     predictors = predictor_labels
   )
-  path <- file.path(output_root, "report-assets", "payload.json")
+  path <- file.path(
+    output_root,
+    "report-assets",
+    render_settings$mode,
+    "payload.json"
+  )
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   jsonlite::write_json(
     payload,
@@ -73,7 +83,12 @@ write_report_payload <- function(
   path
 }
 
-publish_report <- function(shell, payload_file, output_root) {
+publish_report <- function(
+  shell,
+  payload_file,
+  output_root,
+  mode = "publication"
+) {
   # The small Quarto shell is rendered separately: Pandoc need not process
   # hundreds of embedded plots/PDFs. Inject the already encoded payload once.
   # tar_quarto also returns tracked HTML includes, such as controls.html.
@@ -93,7 +108,12 @@ publish_report <- function(shell, payload_file, output_root) {
     '</script>',
     pieces[[2]]
   )
-  path <- file.path(output_root, "sleep-biomarkers.html")
+  filename <- if (mode == "exploration") {
+    "sleep-biomarkers-exploration.html"
+  } else {
+    "sleep-biomarkers.html"
+  }
+  path <- file.path(output_root, filename)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   writeLines(rendered, path, useBytes = TRUE)
   path
@@ -111,7 +131,8 @@ report_targets <- list(
       demographic_tables,
       outcome_settings,
       predictor_display_spec,
-      output_root
+      output_root,
+      report_render_settings
     ),
     format = "file"
   ),
@@ -127,7 +148,7 @@ report_targets <- list(
   ),
   tar_target(
     results_report,
-    publish_report(report_shell, report_payload_file, output_root),
+    publish_report(report_shell, report_payload_file, output_root, report_mode),
     format = "file"
   )
 )

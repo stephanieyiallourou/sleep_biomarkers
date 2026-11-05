@@ -51,6 +51,16 @@ without model fitting in the document or browser, and without external assets.
   seven sleep predictors and AHI. Continuous: mean (SD), median [Q1, Q3].
   Categorical: n (%) using nonmissing denominator. Missing/available counts.
 - PNG inline plus embedded PNG and PDF downloads for each selected plot view.
+  Approved extension: global observed-points toggle, off by default, switches
+  precomputed curve-only/scatter versions and their downloads in both tabs.
+  Scatter uses each model's exact fitted sample and modelled outcome scale,
+  without identifiers; matched overlays draw the shared observations once.
+  Existing shared axes are retained, clipping points outside display limits.
+  A short visible note distinguishes unadjusted points from adjusted curves.
+- Approved extension: `report_mode` selects publication (300 dpi PNG + PDF) or
+  exploration (100 dpi PNG only). Exploration must not render or embed PDFs.
+  The two modes reuse fits/predictions and write distinct asset/report paths.
+  Only the selected mode is built; both scatter states are available in either.
   Selection-specific CSVs contain all contrasts at full precision. Separate
   comparison and demographics CSV downloads. No participant-level payload.
 
