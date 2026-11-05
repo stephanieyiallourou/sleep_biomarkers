@@ -274,12 +274,17 @@ build_report_plot <- function(
       ) +
       labs(x = x_label, y = label, colour = NULL, fill = NULL)
   })
+  compose_report_plot(plots)
+}
+
+compose_report_plot <- function(plots) {
   if (length(plots) == 1L) {
     return(plots[[1]])
   }
   cowplot::plot_grid(plotlist = plots, ncol = 2, labels = "AUTO")
 }
 
+# Single-view interface also serves as the unbatched benchmark reference.
 write_plot_view <- function(
   spec,
   predictions,
@@ -302,6 +307,10 @@ write_plot_view <- function(
     observations,
     show_points
   )
+  save_report_plot(plot, spec, export_settings, output_root)
+}
+
+save_report_plot <- function(plot, spec, export_settings, output_root) {
   directory <- file.path(
     output_root,
     "report-assets",
@@ -413,20 +422,21 @@ output_targets <- list(
     )
   ),
   tar_target(
-    report_plot_files,
-    write_plot_view(
+    report_plot_job,
+    make_plot_jobs(
       report_plot_spec,
       main_effect_prediction,
+      main_effect_observations,
       plot_x_limits,
       plot_y_limits,
       outcome_settings,
-      predictor_display_spec,
-      report_render_settings,
-      output_root,
-      main_effect_observations,
-      show_points = report_plot_spec$show_points
-    ),
-    pattern = map(report_plot_spec),
+      predictor_display_spec
+    )
+  ),
+  tar_target(
+    report_plot_files,
+    write_plot_job(report_plot_job, report_render_settings, output_root),
+    pattern = map(report_plot_job),
     format = "file"
   ),
   tar_target(
