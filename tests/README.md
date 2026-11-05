@@ -46,4 +46,29 @@ event handlers in a minimal DOM harness using invented records: global toggling
 updates both tabs/downloads without resetting selectors, and exploration has no
 PDF links. This is a functional DOM test, not a visual browser test.
 
+## Reporting schedule benchmark (synthetic only)
+
+After inspecting `tests/benchmark-report-jobs.R`,
+`tests/helpers/report-job-fixture.R` and their explicitly named source helpers:
+
+```sh
+nix develop -c Rscript --vanilla tests/benchmark-report-jobs.R
+```
+
+This creates invented plot-ready tables (no model fitting or configuration
+reads), then compares per-view and batched two-worker schedules in fresh
+**temporary** target stores. It tracks synthetic output paths and reads only
+those temporary stores/artifacts. Runner subprocesses use `Rscript --vanilla`.
+The benchmark compares PNG hashes, file coverage and the actual dynamic
+file-vector-to-fragment handoff. It reports elapsed time, CPU time measured
+inside the coordinator, summed rendering-worker CPU time, longest rendering
+job, and serialized-input size estimates (not measured network traffic).
+All benchmark files are removed afterward. It can take a few minutes; timing
+is informational, not a flaky speed threshold or a promise about study runs.
+
+`test-report.R` additionally checks input immutability, job data isolation,
+byte-identical single-view/batched PNGs, full-precision fragment round-tripping,
+publication PDF presence and exploration PDF absence. No production cache or
+report is needed for any of these checks.
+
 A successful definition check is not evidence that study data or cached model objects are valid. It validates construction, not analysis execution.

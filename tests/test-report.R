@@ -10,6 +10,7 @@ library(ggplot2)
 source("R/cohort_helpers.R")
 source("R/analysis_targets.R")
 source("R/output_targets.R")
+source("R/plot_jobs.R")
 source("R/demographics_targets.R")
 # Load only helpers, not tar_quarto definitions that discover project files.
 for (expr in as.list(parse("R/report_targets.R"))) {
@@ -219,6 +220,63 @@ local({
     )
   }))
   stopifnot(all(file.exists(paths)), all(file.info(paths)$size > 0))
+  inputs_before <- serialize(
+    list(chosen, curves, observations, xlimits, ylimits),
+    NULL
+  )
+  jobs <- make_plot_jobs(
+    chosen,
+    curves,
+    observations,
+    xlimits,
+    ylimits,
+    settings,
+    labels
+  )
+  stopifnot(
+    identical(
+      inputs_before,
+      serialize(list(chosen, curves, observations, xlimits, ylimits), NULL)
+    ),
+    nrow(jobs) < nrow(chosen),
+    all(vapply(
+      seq_len(nrow(jobs)),
+      function(i) {
+        all(jobs$predictions[[i]]$cohort == jobs$cohort[[i]]) &&
+          all(
+            jobs$observations[[i]]$analysis_profile ==
+              jobs$analysis_profile[[i]]
+          )
+      },
+      logical(1)
+    ))
+  )
+  batched_paths <- unlist(lapply(seq_len(nrow(jobs)), function(i) {
+    write_plot_job(jobs[i], export_settings, file.path(tmp, "batched"))
+  }))
+  stopifnot(setequal(basename(paths), basename(batched_paths)))
+  pngs <- paths[endsWith(paths, ".png")]
+  paired_pngs <- batched_paths[match(basename(pngs), basename(batched_paths))]
+  stopifnot(identical(
+    unname(tools::md5sum(pngs)),
+    unname(tools::md5sum(paired_pngs))
+  ))
+  fragments <- vapply(
+    seq_len(nrow(jobs)),
+    function(i) {
+      ids <- jobs$views[[i]]$plot_id
+      files <- batched_paths[
+        tools::file_path_sans_ext(basename(batched_paths)) %in% ids
+      ]
+      write_report_plot_fragment(
+        chosen,
+        files,
+        export_settings,
+        file.path(tmp, "batched")
+      )
+    },
+    character(1)
+  )
   variables <- data.table(
     variable = c("age", "sex"),
     label = c("Age", "Sex"),
@@ -247,8 +305,7 @@ local({
     ))
   )
   payload <- write_report_payload(
-    chosen,
-    paths,
+    fragments,
     result,
     fdr,
     comparisons,
@@ -259,6 +316,17 @@ local({
     export_settings
   )
   decoded <- jsonlite::read_json(payload)
+  stopifnot(setequal(
+    vapply(decoded$plots, `[[`, character(1), "plot_id"),
+    chosen$plot_id
+  ))
+  for (asset in decoded$plots) {
+    original_png <- paths[basename(paths) == paste0(asset$plot_id, ".png")]
+    stopifnot(identical(
+      asset$png,
+      base64enc::dataURI(file = original_png, mime = "image/png")
+    ))
+  }
   stopifnot(
     length(decoded$plots) == nrow(chosen),
     !"model_data" %in% names(decoded),
@@ -287,9 +355,19 @@ local({
       recursive = TRUE
     ))
   )
+  exploration_fragments <- vapply(
+    seq_len(nrow(jobs)),
+    function(i) {
+      ids <- jobs$views[[i]]$plot_id
+      files <- exploration_paths[
+        tools::file_path_sans_ext(basename(exploration_paths)) %in% ids
+      ]
+      write_report_plot_fragment(chosen, files, exploration_settings, tmp)
+    },
+    character(1)
+  )
   exploration_payload <- write_report_payload(
-    chosen,
-    exploration_paths,
+    exploration_fragments,
     result,
     fdr,
     comparisons,

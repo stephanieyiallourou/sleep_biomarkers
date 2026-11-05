@@ -86,9 +86,12 @@ outcome list-columns. MRI panels follow CSV row order. Fluid panels follow
 two-column cowplot panels with automatic letter labels; an odd number leaves
 the final slot empty. Paired individual views show both fluids together.
 
-`report_plot_files` branches over these specification rows and writes PNG/PDF
-files for each view. Plot objects are constructed by the export helper from
-cached prediction tables; no model fitting occurs in the plot export.
+`report_plot_job` partitions these views into one row per cohort, adjustment
+profile and predictor, with list-columns containing only the needed prediction,
+observation and display tables. `report_plot_files` branches over those compact
+rows, constructing each outcome/inference/scatter/overlay plot once per job and
+reusing it for individual and grouped views. Each job returns all of its PNG/PDF
+paths for file tracking. No model fitting occurs in the plot export.
 
 Quote labels containing commas, as in `"pTau-217 (log, pg/mL)"`. This file is tracked by `targets` and read into one `outcome_settings` target used directly by results, plots, and exports. Display edits may re-trigger downstream FDR processing, but not model fitting.
 
@@ -141,8 +144,12 @@ No observation records or identifiers are added to JSON/CSV payloads, but scatte
 images and PDFs expose individual measurements and are confidential.
 
 A small Quarto shell
-is rendered by `tar_quarto`; a downstream export injects aggregate tables and
-embedded PNG/PDF assets. No fits or predictions run in the document/browser.
+is rendered by `tar_quarto`. `report_plot_fragment` dynamically encodes each
+completed job's PNG/PDF files on a worker into a tracked JSON-lines fragment;
+its dependencies contain file paths and small view specifications, not models or
+observations. A downstream export streams those fragments into the aggregate
+payload, then streams that payload into HTML. Image encoding is parallel and the
+final publication step no longer builds several full-size payload strings. No fits or predictions run in the document/browser.
 The final HTML in either mode needs no network, sidecar files or server. It contains study results
 and must be handled as confidential; do not commit generated report assets.
 

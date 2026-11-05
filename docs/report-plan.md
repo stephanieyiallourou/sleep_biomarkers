@@ -74,6 +74,26 @@ without model fitting in the document or browser, and without external assets.
   inside the displayed x-window plus modest padding. Plasma and CSF remain separate.
 - Sensitivity-only is the default view; overlay with matched primary is selectable.
 
+## Approved reporting performance refactor
+
+- Leave preparation, model fits, samples, inference, axes, file names and UI
+  behaviour unchanged. Preserve the locally selected report mode.
+- Partition full prediction/observation tables once into a `data.table` of compact
+  jobs, one row per cohort × adjustment profile × predictor. Each job owns its
+  view specifications, data and relevant labels/limits as list-columns.
+- Dynamically branch directly over job rows. Reuse individual outcome plots
+  within each job to produce all requested views and formats. Return every
+  exported path for file tracking. A failed job retries its related views.
+- Dynamically encode each completed job's image files into its own tracked
+  JSON-lines fragment on a worker. Stream fragments and aggregate tables into
+  the payload, then into the final self-contained HTML. No repeated full-sized
+  base64 document strings in the publication helper.
+- Validate old single-view versus batched exports on synthetic fixtures,
+  including byte-identical PNGs, plot/view coverage, both modes, metadata and
+  downloads. Benchmark actual temporary `targets`/`crew` schedules, recording
+  job counts, input-size estimates, elapsed and coordinator/worker CPU times.
+  Synthetic measurements are not claims about study runtime speedups.
+
 ## Environment and verification
 
 - Whole environment pinned to nixos-unstable at user request; no local Quarto patch.
