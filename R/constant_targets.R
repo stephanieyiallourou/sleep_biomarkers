@@ -7,7 +7,11 @@ constant_targets <- list(
   ),
   tar_target(
     model_outcome_spec,
-    read_model_outcome_spec(model_outcome_file)
+    {
+      spec <- read_model_outcome_spec(model_outcome_file)
+      # The MRI profile contains MRI outcomes only, even in older CSV versions.
+      spec[analysis_profile != "mri" | !grepl("_(plasma|csf)$", outcome)]
+    }
   ),
   # Explicit profile–cohort combinations expanded into model_spec.
   tar_target(
@@ -20,7 +24,11 @@ constant_targets <- list(
         "ahi_sensitivity",
         "waso_sensitivity",
         "biomarker",
-        "mri"
+        "mri",
+        "biomarker",
+        "tst_sensitivity",
+        "ahi_sensitivity",
+        "waso_sensitivity"
       ),
       cohort = c(
         "model_specific",
@@ -29,7 +37,11 @@ constant_targets <- list(
         "model_specific",
         "model_specific",
         "standard_complete",
-        "standard_complete"
+        "standard_complete",
+        "paired",
+        "paired",
+        "paired",
+        "paired"
       )
     )
   ),
@@ -37,13 +49,9 @@ constant_targets <- list(
     profile_config,
     unique(model_outcome_spec[, .(analysis_profile)])
   ),
-  tar_target(
-    sensitivity_comparison_spec,
-    data.table(
-      reference_profile = "biomarker",
-      sensitivity_profile = c("tst_sensitivity", "ahi_sensitivity", "waso_sensitivity")
-    )
-  ),
+  tar_target(biomarker_pairs, make_biomarker_pairs()),
+  # User-approved whole-CSF exclusion; keep separate from per-variable CSV rules.
+  tar_target(csf_excluded_subject_ids, 59),
   tar_target(
     predictors,
     c(
@@ -115,15 +123,11 @@ constant_targets <- list(
   ),
   tar_target(
     outcome_settings,
-    fread(
-      outcome_settings_file,
-      colClasses = list(
-        character = c(
-          "outcome", "outcome_label", "panel_label", "outcome_family", "panel"
-        ),
-        numeric = c("y_min", "y_max")
-      )
-    )
+    {
+      settings <- fread(outcome_settings_file)
+      settings[outcome == "ab4240ratio_plasma", outcome_label := "Plasma Aβ42/40"]
+      settings[]
+    }
   ),
 
   # Presentation
@@ -148,7 +152,6 @@ constant_targets <- list(
       height = 8.3,
       units = "in",
       dpi = 300,
-      compression = "lzw",
       background = "white"
     )
   )

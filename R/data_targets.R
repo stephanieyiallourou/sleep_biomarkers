@@ -15,7 +15,8 @@ prepare_shared_data <- function(
   main_data,
   batch_data,
   variable_exclusion_spec,
-  categorical_covariates
+  categorical_covariates,
+  csf_excluded_subject_ids
 ) {
   data <- copy(main_data)
   data[, subject_id := as.numeric(subject_id)]
@@ -27,7 +28,11 @@ prepare_shared_data <- function(
     data[subject_id %in% excluded_ids, (variable) := NA]
   }
 
-  data[, ab_ratio_plasma := ab42_mean_conc_plasma / ab40_mean_conc_plasma]
+  # Apply the explicitly agreed whole-CSF exclusion before log transforms.
+  # Includes supplied ratios and any other CSF measurements in the input.
+  csf_variables <- grep("_csf$", names(data), value = TRUE)
+  data[subject_id %in% csf_excluded_subject_ids, (csf_variables) := NA]
+  # Both ab4240ratio_* columns are supplied inputs, not derived here.
   data[,
     APOE_e4_carrier := ifelse(
       (apoe_allele2 == "TC" & apoe_allele1 == "CT") |
@@ -86,7 +91,8 @@ data_targets <- list(
       main_data = imported_main_data,
       batch_data = imported_biomarker_batches,
       variable_exclusion_spec = variable_exclusion_spec,
-      categorical_covariates = categorical_covariates
+      categorical_covariates = categorical_covariates,
+      csf_excluded_subject_ids = csf_excluded_subject_ids
     )
   ),
   tar_target(

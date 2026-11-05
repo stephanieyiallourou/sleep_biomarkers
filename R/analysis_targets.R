@@ -287,39 +287,10 @@ analysis_targets <- list(
   tar_target(
     model_spec,
     {
-      planned_outcomes <- merge(
-        analysis_plan,
-        model_outcome_spec,
-        by = "analysis_profile",
-        allow.cartesian = TRUE,
-        sort = FALSE
+      make_analysis_specs(
+        model_outcome_spec, analysis_plan, predictors,
+        biomarker_pairs, base_covariates
       )
-      specifications <- list()
-      for (outcome_index in seq_len(nrow(planned_outcomes))) {
-        outcome_spec <- planned_outcomes[outcome_index]
-        # Keep predictor order, excluding variables already used for adjustment.
-        eligible_predictors <- setdiff(
-          predictors,
-          outcome_spec$extra_covariates[[1]]
-        )
-        specification <- outcome_spec[
-          rep(1L, length(eligible_predictors))
-        ]
-        specification[, predictor := eligible_predictors]
-        specifications[[outcome_index]] <- specification
-      }
-      spec <- rbindlist(specifications, use.names = TRUE)
-      setcolorder(
-        spec,
-        c(
-          "analysis_profile",
-          "cohort",
-          "predictor",
-          "outcome",
-          "extra_covariates"
-        )
-      )
-      spec[]
     }
   ),
   tar_target(
@@ -328,18 +299,15 @@ analysis_targets <- list(
   ),
   tar_target(
     main_effect_model,
-    fit_main_effect(
+    fit_planned_model(
       data = switch(
         model_spec$cohort,
         model_specific = shared_analysis_data,
+        paired = shared_analysis_data,
         standard_complete = standard_complete_case_data
       ),
-      analysis_profile = model_spec$analysis_profile,
-      cohort = model_spec$cohort,
+      spec = model_spec,
       n_source = nrow(shared_analysis_data),
-      predictor = model_spec$predictor,
-      outcome = model_spec$outcome,
-      extra_covariates = model_spec$extra_covariates[[1]],
       base_covariates = base_covariates,
       spline_covariates = spline_covariates,
       knot_probs = rcs_knot_probs
@@ -378,10 +346,15 @@ analysis_targets <- list(
     }
   ),
   tar_target(
+    matched_sensitivity_results,
+    extract_matched_comparison(main_effect_model, contrast_probs),
+    pattern = map(main_effect_model)
+  ),
+  tar_target(
     primary_cohort_count_comparison,
     {
       counts <- unique(main_effect_results[
-        analysis_profile %in% c("biomarker", "mri"),
+        analysis_profile %in% c("biomarker", "mri") & cohort != "paired",
         .(analysis_profile, predictor, outcome, cohort, n_complete)
       ])
       comparison <- dcast(
