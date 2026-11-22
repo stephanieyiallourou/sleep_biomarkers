@@ -395,7 +395,7 @@ write_comparison_export <- function(
 
 output_targets <- list(
   # Change only this target to select the lightweight PNG-only report.
-  tar_target(report_mode, "publication"),
+  tar_target(report_mode, "exploration"),
   tar_target(
     report_render_settings,
     make_report_render_settings(report_mode, plot_export_settings)
