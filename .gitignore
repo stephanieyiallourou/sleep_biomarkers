@@ -11,6 +11,8 @@ Sleep_Main_Effect_Plots
 r_4.R
 .DS_Store
 _targets/
+/outputs/
+/report/results.html
 old/
 .pi/
 .direnv/
