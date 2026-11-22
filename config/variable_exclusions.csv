@@ -1,6 +1,7 @@
 variable,excluded_subject_ids
 BP24h_dipper,34;98;119;222
 BP24h_asleep_sys_dip_percent,34;98;119;222
+ab4240ratio_csf,59
 ptau217_mean_conc_csf,59
 gfap_mean_conc_csf,59
 nfl_mean_conc_csf,59

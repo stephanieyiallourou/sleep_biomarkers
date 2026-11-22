@@ -6,6 +6,7 @@ biomarker,gfap_mean_conc_csf,
 biomarker,nfl_mean_conc_plasma,
 biomarker,nfl_mean_conc_csf,
 biomarker,ab4240ratio_csf,
+biomarker,ab4240ratio_plasma,
 mri,log_ptau217_mean_conc_plasma,
 mri,log_ptau217_mean_conc_csf,
 mri,gfap_mean_conc_plasma,
@@ -24,6 +25,7 @@ tst_sensitivity,gfap_mean_conc_csf,psg_tst
 tst_sensitivity,nfl_mean_conc_plasma,psg_tst
 tst_sensitivity,nfl_mean_conc_csf,psg_tst
 tst_sensitivity,ab4240ratio_csf,psg_tst
+tst_sensitivity,ab4240ratio_plasma,psg_tst
 tst_sensitivity,hip_total,eTIV;psg_tst
 tst_sensitivity,corTh_total,psg_tst
 tst_sensitivity,wmh_log,eTIV;psg_tst
@@ -36,6 +38,7 @@ ahi_sensitivity,gfap_mean_conc_csf,psg_ahi_total_all
 ahi_sensitivity,nfl_mean_conc_plasma,psg_ahi_total_all
 ahi_sensitivity,nfl_mean_conc_csf,psg_ahi_total_all
 ahi_sensitivity,ab4240ratio_csf,psg_ahi_total_all
+ahi_sensitivity,ab4240ratio_plasma,psg_ahi_total_all
 ahi_sensitivity,hip_total,eTIV;psg_ahi_total_all
 ahi_sensitivity,corTh_total,psg_ahi_total_all
 ahi_sensitivity,wmh_log,eTIV;psg_ahi_total_all
@@ -48,6 +51,7 @@ waso_sensitivity,gfap_mean_conc_csf,psg_waso
 waso_sensitivity,nfl_mean_conc_plasma,psg_waso
 waso_sensitivity,nfl_mean_conc_csf,psg_waso
 waso_sensitivity,ab4240ratio_csf,psg_waso
+waso_sensitivity,ab4240ratio_plasma,psg_waso
 waso_sensitivity,hip_total,eTIV;psg_waso
 waso_sensitivity,corTh_total,psg_waso
 waso_sensitivity,wmh_log,eTIV;psg_waso

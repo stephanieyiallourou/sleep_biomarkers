@@ -10,4 +10,5 @@ corTh_total,Mean Cortical Thickness (mm^2),Cortical Thickness,2.2,2.8,mri,mri
 wmh_log,"Total WMH Volume (log, mm^3)",WMH,4,9,mri,mri
 fw_global,Mean WM Free Water (volume fraction),Free Water,0.04,0.08,mri,mri
 bbbkw_global,Mean BBB Water Exchange rate (min^-1),BBB kW,80,160,mri,mri
-ab4240ratio_csf,CSF A?42/40,A?42/40,5,5,csf,fluid
+ab4240ratio_csf,CSF AB42/40,AB42/40,5,5,csf,fluid
+ab4240ratio_plasma,CSF AB42/40,AB42/40,5,5,plasma,fluid
