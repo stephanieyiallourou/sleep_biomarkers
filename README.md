@@ -17,7 +17,7 @@ Any exception requires explicit user authorization for the specific files, opera
 - `R/constant_targets.R`: analysis specifications and configuration targets.
 - `R/data_targets.R`: input paths and data preparation.
 - `R/analysis_targets.R`: modelling and inference.
-- `R/output_targets.R`: conventional/HC3 predictions, shared axes, cowplot PNG/PDF views, result exports.
+- `R/output_targets.R`: conventional/HC3 predictions, view-specific Y axes, cowplot PNG/PDF views, result exports.
 - `R/cohort_helpers.R`: per-biomarker sample matching and sensitivity reference fits.
 - `R/demographics_targets.R`: aggregate cohort summaries.
 - `R/report_targets.R` and `report/`: self-contained Quarto HTML and selector UI.

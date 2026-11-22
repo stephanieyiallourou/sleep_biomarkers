@@ -29,7 +29,7 @@ These checks use synthetic CSVs, source definitions, and temporary stores. They 
   target store. Confirms HTML includes are not mistaken for the rendered shell.
   Parses only the publication helper, not the project's target definitions.
 - `test-report.R`: fits invented synthetic models, checks conventional/HC3 effects,
-  matched comparisons including MRI, shared axes, cowplot PNG/PDF exports and
+  matched comparisons including MRI, view-specific Y axes, cowplot PNG/PDF exports and
   demographics. Builds a synthetic payload and renders a copied shell in a fresh
   temporary directory. Never renders the actual study report or reads exports.
 - `test-report.js`: tests selection filtering and full-precision CSV escaping using
@@ -40,7 +40,7 @@ Do not replace these explicit test commands with a study pipeline run. Report
 checks construct **synthetic** outputs only and remove their temporary directories.
 
 The report integration check also verifies exact model-sample scatter layers,
-unchanged axes with/without points, both image variants, PNG-only exploration
+unchanged X axes and independently fitted Y axes with/without points, both image variants, PNG-only exploration
 exports/payloads, and distinct report paths. `test-report-ui.js` runs the real UI
 event handlers in a minimal DOM harness using invented records: global toggling
 updates both tabs/downloads without resetting selectors, and exploration has no
@@ -70,5 +70,11 @@ is informational, not a flaky speed threshold or a promise about study runs.
 byte-identical single-view/batched PNGs, full-precision fragment round-tripping,
 publication PDF presence and exploration PDF absence. No production cache or
 report is needed for any of these checks.
+
+`nix develop -c Rscript --vanilla tests/test-plot-limits.R` checks independent
+4%-padded Y limits with invented plot tables only: visible points, X-window
+clipping, isolated/overlay bands, inference selection, unrelated cohort/outcome
+isolation, constant ranges, input immutability and batched components. It reads
+only the three explicitly named source/fixture files and writes no artifacts.
 
 A successful definition check is not evidence that study data or cached model objects are valid. It validates construction, not analysis execution.

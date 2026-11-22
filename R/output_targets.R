@@ -99,13 +99,15 @@ make_x_limits <- function(data, predictors, probs) {
   }))
 }
 
-make_y_limits <- function(predictions, x_limits) {
-  visible <- merge(predictions, x_limits, by = "predictor")
-  visible <- visible[x >= x_min & x <= x_max]
-  limits <- visible[,
-    .(y_min = min(conf_low), y_max = max(conf_high)),
-    by = outcome
-  ]
+# Fit each displayed outcome/variant within its existing X window.
+make_y_limits <- function(predictions, x_limits, observations = NULL) {
+  visible <- predictions[x >= x_limits$x_min & x <= x_limits$x_max]
+  bounds <- c(visible$conf_low, visible$conf_high)
+  if (!is.null(observations)) {
+    points <- observations[x >= x_limits$x_min & x <= x_limits$x_max]
+    bounds <- c(bounds, points$y)
+  }
+  limits <- data.table(y_min = min(bounds), y_max = max(bounds))
   limits[,
     padding := fifelse(
       y_max > y_min,
@@ -200,7 +202,6 @@ build_report_plot <- function(
   spec,
   predictions,
   x_limits,
-  y_limits,
   settings,
   predictor_labels,
   observations = NULL,
@@ -219,12 +220,8 @@ build_report_plot <- function(
   x_axis <- x_limits[predictor == spec$predictor]
   x_label <- predictor_labels[predictor == spec$predictor, predictor_label]
   plots <- lapply(spec$outcomes[[1]], function(selected_outcome) {
-    y_axis <- y_limits[outcome == selected_outcome]
-    label <- settings[outcome == selected_outcome, outcome_label]
-    plot <- ggplot(
-      curves[outcome == selected_outcome],
-      aes(x = x, y = estimate, colour = curve_role, fill = curve_role)
-    )
+    outcome_curves <- curves[outcome == selected_outcome]
+    points <- NULL
     if (show_points) {
       points <- observations[
         analysis_profile == spec$analysis_profile &
@@ -232,6 +229,14 @@ build_report_plot <- function(
           predictor == spec$predictor &
           outcome == selected_outcome
       ]
+    }
+    y_axis <- make_y_limits(outcome_curves, x_axis, points)
+    label <- settings[outcome == selected_outcome, outcome_label]
+    plot <- ggplot(
+      outcome_curves,
+      aes(x = x, y = estimate, colour = curve_role, fill = curve_role)
+    )
+    if (show_points) {
       plot <- plot +
         geom_point(
           data = points,
@@ -289,7 +294,6 @@ write_plot_view <- function(
   spec,
   predictions,
   x_limits,
-  y_limits,
   settings,
   predictor_labels,
   export_settings,
@@ -301,7 +305,6 @@ write_plot_view <- function(
     spec,
     predictions,
     x_limits,
-    y_limits,
     settings,
     predictor_labels,
     observations,
@@ -412,10 +415,6 @@ output_targets <- list(
     make_x_limits(shared_analysis_data, predictors, plot_x_probs)
   ),
   tar_target(
-    plot_y_limits,
-    make_y_limits(main_effect_prediction, plot_x_limits)
-  ),
-  tar_target(
     report_plot_spec,
     make_scatter_variants(
       make_plot_specs(main_effect_prediction, outcome_settings, biomarker_pairs)
@@ -428,7 +427,6 @@ output_targets <- list(
       main_effect_prediction,
       main_effect_observations,
       plot_x_limits,
-      plot_y_limits,
       outcome_settings,
       predictor_display_spec
     )

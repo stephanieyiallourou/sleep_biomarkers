@@ -114,8 +114,6 @@ local({
   )
   stopifnot(isTRUE(all.equal(check$standard, check$hc3)))
   xlimits <- make_x_limits(fixture, "sleep", c(.03, .97))
-  ylimits <- make_y_limits(curves, xlimits)
-  stopifnot(nrow(ylimits) == 3L, all(ylimits$y_min < ylimits$y_max))
   observations <- rbindlist(lapply(models, extract_plot_observations))
   stopifnot(
     !any(
@@ -152,7 +150,6 @@ local({
     single,
     curves,
     xlimits,
-    ylimits,
     settings,
     labels,
     observations,
@@ -162,7 +159,6 @@ local({
     single,
     curves,
     xlimits,
-    ylimits,
     settings,
     labels,
     observations,
@@ -182,7 +178,8 @@ local({
     )),
     inherits(scatter$layers[[1]]$geom, "GeomPoint"),
     identical(scatter$layers[[1]]$data, expected_points),
-    identical(plain$coordinates$limits, scatter$coordinates$limits)
+    identical(plain$coordinates$limits$x, scatter$coordinates$limits$x),
+    !identical(plain$coordinates$limits$y, scatter$coordinates$limits$y)
   )
   # Exercise each plot layout/inference without rendering every duplicate view.
   chosen <- specs[c(
@@ -215,7 +212,6 @@ local({
       chosen[i],
       curves,
       xlimits,
-      ylimits,
       settings,
       labels,
       export_settings,
@@ -226,7 +222,7 @@ local({
   }))
   stopifnot(all(file.exists(paths)), all(file.info(paths)$size > 0))
   inputs_before <- serialize(
-    list(chosen, curves, observations, xlimits, ylimits),
+    list(chosen, curves, observations, xlimits),
     NULL
   )
   jobs <- make_plot_jobs(
@@ -234,14 +230,13 @@ local({
     curves,
     observations,
     xlimits,
-    ylimits,
     settings,
     labels
   )
   stopifnot(
     identical(
       inputs_before,
-      serialize(list(chosen, curves, observations, xlimits, ylimits), NULL)
+      serialize(list(chosen, curves, observations, xlimits), NULL)
     ),
     nrow(jobs) < nrow(chosen),
     all(vapply(
@@ -362,7 +357,6 @@ local({
       chosen[i],
       curves,
       xlimits,
-      ylimits,
       settings,
       labels,
       exploration_settings,

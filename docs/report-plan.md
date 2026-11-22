@@ -55,7 +55,9 @@ without model fitting in the document or browser, and without external assets.
   precomputed curve-only/scatter versions and their downloads in both tabs.
   Scatter uses each model's exact fitted sample and modelled outcome scale,
   without identifiers; matched overlays draw the shared observations once.
-  Existing shared axes are retained, clipping points outside display limits.
+  Y limits are fitted independently for each displayed outcome/view: curve-only
+  plots fit the displayed confidence bands; scatter plots also include all
+  observations inside the displayed X window. Both use 4% padding.
   A short visible note distinguishes unadjusted points from adjusted curves.
 - Approved extension: `report_mode` selects publication (300 dpi PNG + PDF) or
   exploration (100 dpi PNG only). Exploration must not render or embed PDFs.
@@ -69,9 +71,10 @@ without model fitting in the document or browser, and without external assets.
 - Cowplot theme and panel composition. PNG replaces TIFF as default raster export.
 - One x-range per predictor: overall analysis population's 3rd–97th percentiles.
   Each curve draws only within its own model's 3rd–97th percentile range.
-- One y-range per outcome/transformation, across predictors, cohorts, profiles,
-  both inference types and matched references. Use visible prediction bands
-  inside the displayed x-window plus modest padding. Plasma and CSF remain separate.
+- Each outcome/plot variant has its own y-range, fitted to visible confidence
+  bands inside the displayed x-window plus 4% padding. Include matched-reference
+  bands only in overlay views, and observations only when scatter is enabled
+  (within the same x-window). Plasma and CSF remain separate.
 - Sensitivity-only is the default view; overlay with matched primary is selectable.
 
 ## Approved reporting performance refactor

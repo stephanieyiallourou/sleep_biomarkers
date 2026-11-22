@@ -35,7 +35,7 @@ local({
   )
   jobs <- with(
     fixture,
-    make_plot_jobs(specs, curves, points, x_limits, y_limits, settings, labels)
+    make_plot_jobs(specs, curves, points, x_limits, settings, labels)
   )
   bytes_old <- sum(vapply(
     seq_len(nrow(fixture$specs)),
@@ -46,7 +46,6 @@ local({
           fixture$curves,
           fixture$points,
           fixture$x_limits,
-          fixture$y_limits,
           fixture$settings,
           fixture$labels
         ),
@@ -72,7 +71,6 @@ local({
       'tar_target(curves, fixture$curves)',
       'tar_target(points, fixture$points)',
       'tar_target(x_limits, fixture$x_limits)',
-      'tar_target(y_limits, fixture$y_limits)',
       'tar_target(settings, fixture$settings)',
       'tar_target(labels, fixture$labels)',
       'tar_target(render_settings, make_report_render_settings("exploration", list(width = 6, dpi = 300, background = "white")))',
@@ -80,12 +78,12 @@ local({
     )
     if (schedule == "per_view") {
       exports <- c(
-        'tar_target(rendered, timed_export(write_plot_view(specs, curves, x_limits, y_limits, settings, labels, render_settings, output_root, points, specs$show_points), output_root), pattern = map(specs), format = "file")',
+        'tar_target(rendered, timed_export(write_plot_view(specs, curves, x_limits, settings, labels, render_settings, output_root, points, specs$show_points), output_root), pattern = map(specs), format = "file")',
         'tar_target(encoded, unlist(lapply(split(specs, by = c("cohort", "analysis_profile", "predictor")), function(s) write_report_plot_fragment(s, rendered[tools::file_path_sans_ext(basename(rendered)) %in% s$plot_id], render_settings, output_root)), use.names = FALSE), format = "file", retrieval = "worker")'
       )
     } else {
       exports <- c(
-        'tar_target(jobs, make_plot_jobs(specs, curves, points, x_limits, y_limits, settings, labels))',
+        'tar_target(jobs, make_plot_jobs(specs, curves, points, x_limits, settings, labels))',
         'tar_target(rendered, timed_export(write_plot_job(jobs, render_settings, output_root), output_root), pattern = map(jobs), format = "file")',
         'tar_target(encoded, write_report_plot_fragment(specs, rendered, render_settings, output_root), pattern = map(rendered), format = "file", retrieval = "worker")'
       )

@@ -63,7 +63,6 @@ make_synthetic_plot_inputs <- function(
     predictor_label = paste("Synthetic", predictors)
   )
   x_limits <- data.table(predictor = predictors, x_min = -2, x_max = 2)
-  y_limits <- make_y_limits(curves, x_limits)
   specs <- make_scatter_variants(make_plot_specs(curves, settings, pairs))
   list(
     specs = specs,
@@ -71,7 +70,6 @@ make_synthetic_plot_inputs <- function(
     points = points,
     settings = settings,
     labels = labels,
-    x_limits = x_limits,
-    y_limits = y_limits
+    x_limits = x_limits
   )
 }

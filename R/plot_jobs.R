@@ -5,7 +5,6 @@ make_plot_jobs <- function(
   predictions,
   observations,
   x_limits,
-  y_limits,
   settings,
   predictor_labels
 ) {
@@ -28,7 +27,6 @@ make_plot_jobs <- function(
       predictions = curves[key, nomatch = 0],
       observations = points[key, nomatch = 0],
       x_limits = x_limits[predictor == key$predictor],
-      y_limits = y_limits[outcome %in% outcomes],
       settings = settings[outcome %in% outcomes],
       predictor_labels = predictor_labels[predictor == key$predictor]
     )
@@ -38,7 +36,6 @@ make_plot_jobs <- function(
     "predictions",
     "observations",
     "x_limits",
-    "y_limits",
     "settings",
     "predictor_labels"
   )) {
@@ -76,7 +73,6 @@ build_job_components <- function(job) {
       spec,
       job$predictions[[1]],
       job$x_limits[[1]],
-      job$y_limits[[1]],
       job$settings[[1]],
       job$predictor_labels[[1]],
       job$observations[[1]],
