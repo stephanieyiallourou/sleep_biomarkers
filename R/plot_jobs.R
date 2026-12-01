@@ -6,11 +6,11 @@ make_plot_jobs <- function(
   observations,
   x_limits,
   settings,
-  predictor_labels
+  predictor_labels,
+  keys = c("cohort", "analysis_profile", "predictor")
 ) {
-  keys <- c("cohort", "analysis_profile", "predictor")
   jobs <- unique(specs[, ..keys])
-  jobs[, job_id := paste(cohort, analysis_profile, predictor, sep = "__")]
+  jobs[, job_id := do.call(paste, c(.SD, sep = "__")), .SDcols = keys]
   # Index private copies once, rather than scanning the full tables per image.
   views <- copy(specs)
   curves <- copy(predictions)
@@ -53,7 +53,7 @@ plot_component_key <- function(
   paste(inference_type, plot_view, show_points, outcome, sep = "__")
 }
 
-build_job_components <- function(job) {
+build_job_components <- function(job, build_plot = build_report_plot) {
   views <- job$views[[1]]
   components <- unique(views[,
     .(outcome = unlist(outcomes, use.names = FALSE)),
@@ -69,7 +69,7 @@ build_job_components <- function(job) {
   components[, outcomes := lapply(outcome, identity)]
   plots <- lapply(seq_len(nrow(components)), function(i) {
     spec <- components[i]
-    build_report_plot(
+    build_plot(
       spec,
       job$predictions[[1]],
       job$x_limits[[1]],
@@ -86,10 +86,15 @@ build_job_components <- function(job) {
   plots
 }
 
-write_plot_job <- function(job, export_settings, output_root) {
+write_plot_job <- function(
+  job,
+  export_settings,
+  output_root,
+  build_plot = build_report_plot
+) {
   # Construct each outcome/variant once, reusing it in individual and grouped
   # views. Plot objects live only on this worker, never in the targets store.
-  components <- build_job_components(job)
+  components <- build_job_components(job, build_plot)
   views <- job$views[[1]]
   paths <- lapply(seq_len(nrow(views)), function(i) {
     spec <- views[i]

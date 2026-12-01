@@ -15,14 +15,14 @@ local({
   dir.create(tmp)
   old <- getwd()
   on.exit({ setwd(old); unlink(tmp, recursive = TRUE) })
-  for (file in c("results.qmd", "report.css", "controls.html", "report.js")) {
+  for (file in c("results.qmd", "report.css", "controls.html", "report-common.js", "report.js")) {
     file.copy(file.path("report", file), file.path(tmp, file))
   }
   setwd(tmp)
   writeLines(c(
     "library(targets)",
     "list(tarchetypes::tar_quarto(shell, path = 'results.qmd',",
-    "extra_files = c('report.css', 'controls.html', 'report.js'), quiet = TRUE))"
+    "extra_files = c('report.css', 'controls.html', 'report-common.js', 'report.js'), quiet = TRUE))"
   ), "synthetic-targets.R")
   tar_make(script = "synthetic-targets.R", store = "synthetic-store",
            callr_function = NULL, reporter = "silent")

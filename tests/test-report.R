@@ -415,7 +415,7 @@ local({
     !any(c("observations", "model_data") %in% names(lightweight))
   )
   # Copy only reviewed static report sources. Quarto runs outside the repository.
-  for (file in c("results.qmd", "report.css", "controls.html", "report.js")) {
+  for (file in c("results.qmd", "report.css", "controls.html", "report-common.js", "report.js")) {
     file.copy(file.path("report", file), file.path(tmp, file))
   }
   old <- setwd(tmp)

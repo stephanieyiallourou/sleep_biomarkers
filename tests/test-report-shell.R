@@ -8,7 +8,7 @@ local({
     setwd(old)
     unlink(tmp, recursive = TRUE)
   })
-  for (file in c("results.qmd", "report.css", "controls.html", "report.js")) {
+  for (file in c("results.qmd", "report.css", "controls.html", "report-common.js", "report.js")) {
     file.copy(file.path("report", file), file.path(tmp, file))
   }
   setwd(tmp)

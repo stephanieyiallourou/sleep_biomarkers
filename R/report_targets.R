@@ -5,13 +5,14 @@ write_report_plot_fragment <- function(
   plot_specs,
   plot_files,
   render_settings,
-  output_root
+  output_root,
+  keys = c("cohort", "analysis_profile", "predictor")
 ) {
   png_paths <- plot_files[endsWith(plot_files, ".png")]
   ids <- tools::file_path_sans_ext(basename(png_paths))
   specs <- plot_specs[match(ids, plot_id)]
-  key <- unique(specs[, .(cohort, analysis_profile, predictor)])
-  job_id <- with(key, paste(cohort, analysis_profile, predictor, sep = "__"))
+  key <- unique(specs[, ..keys])
+  job_id <- do.call(paste, c(key, sep = "__"))
   path <- file.path(
     output_root,
     "report-assets",
@@ -132,7 +133,12 @@ publish_report <- function(
   shell,
   payload_file,
   output_root,
-  mode = "publication"
+  mode = "publication",
+  filename = if (mode == "exploration") {
+    "sleep-biomarkers-exploration.html"
+  } else {
+    "sleep-biomarkers.html"
+  }
 ) {
   # tar_quarto also returns tracked HTML includes, such as controls.html.
   html_path <- shell[basename(shell) == "results.html"]
@@ -141,11 +147,6 @@ publish_report <- function(
   marker <- "<!-- REPORT_PAYLOAD -->"
   stopifnot(grepl(marker, html, fixed = TRUE))
   pieces <- strsplit(html, marker, fixed = TRUE)[[1]]
-  filename <- if (mode == "exploration") {
-    "sleep-biomarkers-exploration.html"
-  } else {
-    "sleep-biomarkers.html"
-  }
   path <- file.path(output_root, filename)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   output <- file(path, "w", encoding = "UTF-8")
@@ -208,6 +209,7 @@ report_targets <- list(
     extra_files = c(
       "report/report.css",
       "report/controls.html",
+      "report/report-common.js",
       "report/report.js"
     ),
     quiet = TRUE

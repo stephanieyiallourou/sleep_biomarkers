@@ -1,5 +1,5 @@
 // Minimal DOM harness exercises the real event handlers with invented assets.
-// Reads only report/report.js. No browser, network or study files are accessed.
+// Reads only report/report-common.js and report/report.js. No browser, network or study files are accessed.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -43,9 +43,12 @@ function exercise(mode) {
     addEventListener: (event, handler) => { if (event === 'DOMContentLoaded') ready = handler; },
     querySelectorAll: selector => selector === '[data-tab]' ? tabs : ['primary', 'secondary', 'demographics'].map(id => nodes[id])
   };
-  vm.runInNewContext(fs.readFileSync('report/report.js', 'utf8'), {
+  // Browser order: the shared helpers define ReportCommon before report.js.
+  const context = vm.createContext({
     document, Blob, URL: { createObjectURL: () => 'blob:synthetic', revokeObjectURL: () => {} }
   });
+  vm.runInContext(fs.readFileSync('report/report-common.js', 'utf8'), context);
+  vm.runInContext(fs.readFileSync('report/report.js', 'utf8'), context);
   ready();
   const plotNodes = () => ['primary', 'secondary'].flatMap(id => descendants(nodes[id]));
   const images = () => plotNodes().filter(n => n.tag === 'img');
