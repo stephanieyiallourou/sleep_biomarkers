@@ -40,12 +40,16 @@ dictionary and that the seed reproduces them.
 ## Keeping the dictionary accurate
 
 When the pipeline reads a new input column, add a dictionary row in the same
-change. A human operator can run the checker on the real files:
+change. A human operator can check both real files, with paths read from
+`.env` as in `_targets.R`:
 
 ```sh
-nix develop -c Rscript --vanilla synthetic/check-structure.R main "$SLEEP_BIOMARKER_DIR/example1.csv"
-nix develop -c Rscript --vanilla synthetic/check-structure.R batch "$SLEEP_BIOMARKER_BATCH_FILE"
+nix develop -c Rscript --vanilla synthetic/check-structure.R
 ```
+
+Agents run it only with an explicit synthetic file, e.g.
+`synthetic/check-structure.R main synthetic/data/example1.csv`, which never
+reads `.env`.
 
 It reports missing columns, type mismatches and undeclared level labels, and
 counts undeclared columns. Review the output before sharing it with an agent.

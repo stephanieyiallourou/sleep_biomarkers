@@ -4,8 +4,11 @@
 # output to an agent after reading it. Agents run it on synthetic files only.
 #
 # Usage, from the repository root:
+#   Rscript --vanilla synthetic/check-structure.R
+#     Human operator only: reads .env and checks both real input files.
 #   Rscript --vanilla synthetic/check-structure.R main path/to/example1.csv
 #   Rscript --vanilla synthetic/check-structure.R batch path/to/batches.csv
+#     Checks one explicitly named file; never reads .env.
 library(data.table)
 
 observed_type <- function(values) {
@@ -55,12 +58,33 @@ check_structure <- function(file_role, path, dictionary_file = "synthetic/dictio
   problems
 }
 
+# Real input paths, resolved the same way as _targets.R.
+real_input_paths <- function(env_file = ".env") {
+  dotenv::load_dot_env(env_file)
+  c(
+    main = file.path(Sys.getenv("SLEEP_BIOMARKER_DIR"), "example1.csv"),
+    batch = Sys.getenv("SLEEP_BIOMARKER_BATCH_FILE")
+  )
+}
+
+report_structure <- function(file_role, path) {
+  problems <- check_structure(file_role, path)
+  cat(file_role, "file:\n")
+  if (length(problems)) {
+    writeLines(paste(" ", problems))
+  } else {
+    cat("  Structure matches the dictionary.\n")
+  }
+}
+
 if (sys.nframe() == 0L) {
   arguments <- commandArgs(trailingOnly = TRUE)
-  problems <- check_structure(arguments[[1]], arguments[[2]])
-  if (length(problems)) {
-    writeLines(problems)
+  if (length(arguments)) {
+    report_structure(arguments[[1]], arguments[[2]])
   } else {
-    cat("Structure matches the dictionary.\n")
+    paths <- real_input_paths()
+    for (role in names(paths)) {
+      report_structure(role, paths[[role]])
+    }
   }
 }
