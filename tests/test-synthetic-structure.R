@@ -5,7 +5,7 @@
 library(data.table)
 
 local({
-  source("synthetic/generate.R", local = TRUE)
+  source("synthetic/project.R", local = TRUE)
   source("synthetic/check-structure.R", local = TRUE)
   directory <- tempfile("synthetic-structure-")
   on.exit(unlink(directory, recursive = TRUE))

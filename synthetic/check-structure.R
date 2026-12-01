@@ -1,3 +1,5 @@
+# From agent-workshop skills/synthetic-data. Generic: edit project.R instead.
+#
 # Compare an input file's structure with synthetic/dictionary.csv.
 # Prints only column names, types and level labels that differ: no values,
 # counts or identifiers. A human runs this on the real files and may pass the
@@ -58,15 +60,6 @@ check_structure <- function(file_role, path, dictionary_file = "synthetic/dictio
   problems
 }
 
-# Real input paths, resolved the same way as _targets.R.
-real_input_paths <- function(env_file = ".env") {
-  dotenv::load_dot_env(env_file)
-  c(
-    main = file.path(Sys.getenv("SLEEP_BIOMARKER_DIR"), "example1.csv"),
-    batch = Sys.getenv("SLEEP_BIOMARKER_BATCH_FILE")
-  )
-}
-
 report_structure <- function(file_role, path) {
   problems <- check_structure(file_role, path)
   cat(file_role, "file:\n")
@@ -82,6 +75,8 @@ if (sys.nframe() == 0L) {
   if (length(arguments)) {
     report_structure(arguments[[1]], arguments[[2]])
   } else {
+    # Project hook: real_input_paths() maps dictionary file roles to paths.
+    source("synthetic/project.R")
     paths <- real_input_paths()
     for (role in names(paths)) {
       report_structure(role, paths[[role]])

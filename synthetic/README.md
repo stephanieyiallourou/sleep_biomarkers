@@ -15,10 +15,14 @@ nothing is derived from participant values.
 - `blocks.csv`: whole-block missingness, e.g. all CSF columns missing together.
 - `effects.R`: optional planted effects applied before missingness. Empty by
   default (structure only).
-- `generate.R`: seeded generator in plain R/`data.table`. Writes
-  `synthetic/data/` (gitignored): `example1.csv`, `biomarker_batches.csv` and
-  `config/` (three copied non-ID configuration files plus invented exclusions).
-- `check-structure.R`: compares a file with the dictionary and prints only
+- `core.R`: generic dictionary-driven generator (plain R/`data.table`), from
+  the agent-workshop `synthetic-data` skill. Edit `project.R` instead.
+- `project.R`: this project's hooks: batch file, invented exclusions, config
+  copies, `real_input_paths()` and `generate_synthetic_inputs()`.
+- `generate.R`: entry point. Writes `synthetic/data/` (gitignored):
+  `example1.csv`, `biomarker_batches.csv` and `config/` (three copied non-ID
+  configuration files plus invented exclusions).
+- `check-structure.R` (generic): compares a file with the dictionary and prints only
   column names, types and level labels that differ.
 
 ## Running
