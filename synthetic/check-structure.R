@@ -29,12 +29,19 @@ check_structure <- function(file_role, path, dictionary_file = "synthetic/dictio
       problems <- c(problems, sprintf(
         "Type of %s: dictionary %s, file %s", spec$column, expected, observed_type(values)
       ))
+      # Skip the level check: a numeric column's "levels" would be its values.
+      next
     }
     if (spec$type == "categorical" && !is.na(spec$levels)) {
       declared <- strsplit(spec$levels, ";", fixed = TRUE)[[1]]
       undeclared <- setdiff(unique(na.omit(as.character(values))), declared)
       # Level labels are structural; empty strings indicate blank-cell missing.
-      if (length(undeclared)) {
+      # Many undeclared labels suggest free text or values, so print a count.
+      if (length(undeclared) > 10L) {
+        problems <- c(problems, sprintf(
+          "%s has more than 10 undeclared levels (not printed)", spec$column
+        ))
+      } else if (length(undeclared)) {
         problems <- c(problems, sprintf(
           "Undeclared levels of %s: %s", spec$column, paste(sQuote(undeclared, FALSE), collapse = ", ")
         ))

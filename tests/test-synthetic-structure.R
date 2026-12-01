@@ -27,5 +27,28 @@ local({
   # The same seed reproduces identical inputs.
   again <- generate_synthetic_inputs(output_dir = directory)
   stopifnot(identical(generated$main, again$main))
-  cat("PASS: synthetic inputs match the dictionary and are reproducible.\n")
+  # A deliberately broken copy must report each kind of mismatch, and only
+  # names, types and level labels: never numeric values.
+  broken <- copy(generated$main)
+  broken[, bmi := NULL]
+  broken[, psg_tst := paste0("<", psg_tst)]
+  broken[1L, sex := "F"]
+  broken[, unused_extra := 1]
+  broken[, diabetes_meds := seq_len(.N) + 100.5]
+  broken[, depression_meds := paste0("text", seq_len(.N))]
+  broken_path <- file.path(directory, "broken.csv")
+  fwrite(broken, broken_path, na = "NA")
+  problems <- check_structure("main", broken_path)
+  stopifnot(
+    "Missing column: bmi" %in% problems,
+    "Type of psg_tst: dictionary numeric, file categorical" %in% problems,
+    "Undeclared levels of sex: 'F'" %in% problems,
+    "1 undeclared columns (not used by the pipeline unless listed)" %in% problems,
+    "Type of diabetes_meds: dictionary categorical, file numeric" %in% problems,
+    "depression_meds has more than 10 undeclared levels (not printed)" %in% problems,
+    length(problems) == 6L,
+    !any(grepl("[0-9]{3}", problems))
+  )
+  cat("PASS: synthetic inputs match the dictionary and are reproducible;",
+    "mismatches are reported without values.\n")
 })
