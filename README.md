@@ -23,7 +23,8 @@ Any exception requires explicit user authorization for the specific files, opera
 - `R/report_targets.R` and `report/`: self-contained Quarto HTML and selector UI.
 - `docs/report-plan.md`: approved analysis/report specification.
 - `R/exploration_targets.R`: exploratory targets.
-- `R/interaction_targets.R`: interaction definitions; currently disabled in `_targets.R`.
+- `R/moderation_targets.R`, `R/moderation_helpers.R`, `report/moderation.*`: sleep × blood-pressure moderation paper (`docs/moderation-plan.md`), written under `<output_root>/moderation`.
+- `synthetic/`: invented inputs and an isolated `TAR_PROJECT=synthetic` run (`synthetic/README.md`).
 - `config/README.md`: configuration semantics and scientific consequences of edits.
 - `tests/README.md`: data-free verification instructions and limitations.
 - `flake.nix` / `flake.lock`: R environment and dependency pinning.

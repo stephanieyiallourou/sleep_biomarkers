@@ -46,6 +46,26 @@ event handlers in a minimal DOM harness using invented records: global toggling
 updates both tabs/downloads without resetting selectors, and exploration has no
 PDF links. This is a functional DOM test, not a visual browser test.
 
+## Synthetic inputs and moderation
+
+```sh
+nix develop -c Rscript --vanilla tests/test-synthetic-structure.R
+nix develop -c Rscript --vanilla tests/test-moderation.R
+```
+
+- `test-synthetic-structure.R`: generated inputs match `synthetic/dictionary.csv`,
+  the seed reproduces them, and the structure check reports each kind of
+  mismatch without printing values.
+- `test-moderation.R`: the nocturnal hypertension rule, moderator spec crossing
+  and the ABPM population, then **effect recovery**: inputs generated with a
+  planted N3% × nocturnal hypertension effect on plasma pTau-217 go through the
+  real preparation, moderation fit, contrasts and curves, which must recover
+  it. Removing the planted effect makes the test fail.
+
+Both generate into temporary directories and read only `synthetic/` files and
+the three non-ID configuration CSVs. A full `just synthetic` run is the
+end-to-end check (see `synthetic/README.md`).
+
 ## Reporting schedule benchmark (synthetic only)
 
 After inspecting `tests/benchmark-report-jobs.R`,

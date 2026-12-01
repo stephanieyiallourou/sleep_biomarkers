@@ -26,8 +26,8 @@ contrasts may use different endpoints. FDR families are kept separate by cohort.
 Result CSVs retain their profile-specific locations; common-cohort tables go under
 `<output_root>/standard_complete/<analysis_profile>/results/`. Paired result tables
 use `<output_root>/paired/<analysis_profile>/results/`. Plot exports now use the
-explicit report view layout described below. The disabled interaction pipeline
-continues to use only `model_specific` models.
+explicit report view layout described below. The moderation pipeline
+builds its own cohorts within the ABPM population (`docs/moderation-plan.md`).
 
 ## Paired cohorts and matched sensitivity references
 
@@ -49,7 +49,7 @@ addition to existing per-variable exclusions.
 
 ## Output directory
 
-Set `OUTPUT_DIR` in the project `.env` file to choose the root directory for result tables and plots, including interaction exports. If unset, it defaults to `outputs`. Relative paths are resolved from the project working directory. Leave the variable unset rather than setting it to an empty string to use the default.
+Set `OUTPUT_DIR` in the project `.env` file to choose the root directory for result tables and plots, including moderation exports under `moderation/`. If unset, it defaults to `outputs`. Relative paths are resolved from the project working directory. Leave the variable unset rather than setting it to an empty string to use the default.
 
 The entrypoint reads this into `output_root` and passes it explicitly to export helpers; it is not a separate target. Existing profile result-table directories are retained. Main-effect plot views
 are PNG/PDF files in `<output_root>/report-assets/<report_mode>/plots/`, named by cohort,
@@ -76,7 +76,7 @@ Edit `outcome_settings.csv` with one row per outcome:
 - `outcome_label`: individual-plot y-axis label and readable label in result exports.
 - `panel_label`: legacy panel label; active cowplot panels use automatic letters.
 - `y_min`, `y_max`: legacy limits, no longer used by active main-effect plots.
-  The disabled interaction plots still use them.
+  No active plots use them.
 - `outcome_family`: FDR correction family (`plasma`, `csf`, or `mri` in the current analyses). Changing this is a statistical decision: it changes which contrast p-values are adjusted together.
 - `panel`: `fluid` or `mri`, selecting grouped views independently of FDR family.
 
