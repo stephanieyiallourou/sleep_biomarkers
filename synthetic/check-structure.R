@@ -7,10 +7,10 @@
 #
 # Usage, from the repository root:
 #   Rscript --vanilla synthetic/check-structure.R
-#     Human operator only: reads .env and checks both real input files.
-#   Rscript --vanilla synthetic/check-structure.R main path/to/example1.csv
-#   Rscript --vanilla synthetic/check-structure.R batch path/to/batches.csv
-#     Checks one explicitly named file; never reads .env.
+#     Human operator only: project.R reads .env and checks every real input.
+#   Rscript --vanilla synthetic/check-structure.R ROLE path/to/file.csv
+#     Checks one explicitly named file against the dictionary rows for ROLE;
+#     never reads .env. Agents use only this form, on synthetic files.
 library(data.table)
 
 observed_type <- function(values) {
