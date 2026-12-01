@@ -92,6 +92,11 @@ write_report_payload <- function(
     render_settings$mode,
     "payload.json"
   )
+  stream_report_payload(plot_fragments, tables, path)
+}
+
+# Streams image fragments one line at a time, then appends aggregate tables.
+stream_report_payload <- function(plot_fragments, tables, path) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   output <- file(path, "w", encoding = "UTF-8")
   on.exit(close(output))
@@ -138,10 +143,11 @@ publish_report <- function(
     "sleep-biomarkers-exploration.html"
   } else {
     "sleep-biomarkers.html"
-  }
+  },
+  shell_html = "results.html"
 ) {
   # tar_quarto also returns tracked HTML includes, such as controls.html.
-  html_path <- shell[basename(shell) == "results.html"]
+  html_path <- shell[basename(shell) == shell_html]
   stopifnot(length(html_path) == 1L)
   html <- paste(readLines(html_path, warn = FALSE), collapse = "\n")
   marker <- "<!-- REPORT_PAYLOAD -->"

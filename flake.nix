@@ -23,6 +23,7 @@
             cowplot
             qs2
             dotenv
+            ggnewscale
             car
             readr
             tidyverse

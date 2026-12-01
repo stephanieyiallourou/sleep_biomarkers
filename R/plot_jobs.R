@@ -90,7 +90,8 @@ write_plot_job <- function(
   job,
   export_settings,
   output_root,
-  build_plot = build_report_plot
+  build_plot = build_report_plot,
+  compose_plot = compose_report_plot
 ) {
   # Construct each outcome/variant once, reusing it in individual and grouped
   # views. Plot objects live only on this worker, never in the targets store.
@@ -104,7 +105,7 @@ write_plot_job <- function(
       spec$show_points,
       spec$outcomes[[1]]
     )
-    plot <- compose_report_plot(unname(components[keys]))
+    plot <- compose_plot(unname(components[keys]))
     save_report_plot(plot, spec, export_settings, output_root)
   })
   unlist(paths, use.names = FALSE)

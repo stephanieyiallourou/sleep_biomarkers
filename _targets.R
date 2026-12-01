@@ -57,7 +57,6 @@ list(
   output_targets,
   demographics_targets,
   report_targets,
-  exploration_targets
-
-  # , interaction_targets
+  exploration_targets,
+  moderation_targets
 )

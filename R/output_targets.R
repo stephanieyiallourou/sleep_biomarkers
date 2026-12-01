@@ -313,6 +313,11 @@ write_plot_view <- function(
   save_report_plot(plot, spec, export_settings, output_root)
 }
 
+# Exported height in inches for a view showing n outcomes.
+report_plot_height <- function(n) {
+  if (n <= 2L) 4 else 3.5 * ceiling(n / 2)
+}
+
 save_report_plot <- function(plot, spec, export_settings, output_root) {
   directory <- file.path(
     output_root,
@@ -327,7 +332,7 @@ save_report_plot <- function(plot, spec, export_settings, output_root) {
   )
   n <- length(spec$outcomes[[1]])
   width <- if (n == 1L) 6 else export_settings$width
-  height <- if (n <= 2L) 4 else 3.5 * ceiling(n / 2)
+  height <- report_plot_height(n)
   for (path in paths) {
     ggsave(
       path,
