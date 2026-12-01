@@ -1,5 +1,7 @@
 *.csv
 !config/*.csv
+!synthetic/dictionary.csv
+!synthetic/blocks.csv
 *.png
 *.tiff
 *.docx
