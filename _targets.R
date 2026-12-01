@@ -2,12 +2,22 @@ library(targets)
 library(crew)
 library(dotenv)
 
-# These variables are ones that could be different on different machines
-# So we store them in the .env file which is NOT tracked by git and load them
-load_dot_env()
-root_dir <- Sys.getenv("SLEEP_BIOMARKER_DIR")
-biomarker_file_path <- Sys.getenv("SLEEP_BIOMARKER_BATCH_FILE")
-output_root <- Sys.getenv("OUTPUT_DIR", unset = "outputs")
+# TAR_PROJECT=synthetic (see _targets.yaml) runs on invented inputs from
+# synthetic/generate.R, with its own store and outputs, and never loads .env.
+if (Sys.getenv("TAR_PROJECT") == "synthetic") {
+  root_dir <- "synthetic/data"
+  biomarker_file_path <- "synthetic/data/biomarker_batches.csv"
+  config_dir <- "synthetic/data/config"
+  output_root <- "synthetic/outputs"
+} else {
+  # These variables are ones that could be different on different machines
+  # So we store them in the .env file which is NOT tracked by git and load them
+  load_dot_env()
+  root_dir <- Sys.getenv("SLEEP_BIOMARKER_DIR")
+  biomarker_file_path <- Sys.getenv("SLEEP_BIOMARKER_BATCH_FILE")
+  config_dir <- "config"
+  output_root <- Sys.getenv("OUTPUT_DIR", unset = "outputs")
+}
 # Use all but one CPU core to run the analysis
 ncpus <- parallelly::availableCores() - 1
 

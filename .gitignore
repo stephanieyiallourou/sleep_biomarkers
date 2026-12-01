@@ -19,3 +19,6 @@ old/
 .Rlib/
 .env
 .envrc
+_targets_synthetic/
+/synthetic/data/
+/synthetic/outputs/

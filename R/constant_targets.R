@@ -2,7 +2,7 @@ constant_targets <- list(
   # Analysis design
   tar_target(
     model_outcome_file,
-    "config/model_outcomes.csv",
+    file.path(config_dir, "model_outcomes.csv"),
     format = "file"
   ),
   tar_target(
@@ -68,7 +68,7 @@ constant_targets <- list(
   # Preparation
   tar_target(
     variable_exclusion_file,
-    "config/variable_exclusions.csv",
+    file.path(config_dir, "variable_exclusions.csv"),
     format = "file"
   ),
   tar_target(
@@ -118,7 +118,7 @@ constant_targets <- list(
   # Outcome labels, plot limits, and FDR families
   tar_target(
     outcome_settings_file,
-    "config/outcome_settings.csv",
+    file.path(config_dir, "outcome_settings.csv"),
     format = "file"
   ),
   tar_target(
@@ -136,7 +136,7 @@ constant_targets <- list(
   # Presentation
   tar_target(
     predictor_labels_file,
-    "config/predictor_labels.csv",
+    file.path(config_dir, "predictor_labels.csv"),
     format = "file"
   ),
   tar_target(

@@ -12,6 +12,8 @@
 - Never include study data in tool calls, agent/reviewer prompts, messages, screenshots, logs, or external services. Delegated agents must follow these same restrictions; scope reviews to safe source/documentation changes.
 - A request to edit, debug, test, or “run the pipeline” is not permission to inspect or reveal data. Any exception requires explicit user authorization for the specific files, operation, and permitted disclosure **before** access. If the scope is unclear, ask first. Otherwise stop at source-only inspection.
 
+**Synthetic runs (proposed, pending user confirmation).** Files under `synthetic/`, the synthetic store `_targets_synthetic/` and `synthetic/outputs/` contain invented data only. Agents may generate, run (`just synthetic` or `TAR_PROJECT=synthetic`), read targets from, and inspect all of them, including plots and reports. The configuration files `config/model_outcomes.csv`, `config/outcome_settings.csv` and `config/predictor_labels.csv` contain no participant data and may be read. `config/variable_exclusions.csv`, `.env`, `_targets/` and real inputs and outputs stay under the rules above. See `synthetic/README.md`.
+
 See `README.md` for repository navigation and operational boundaries, `tests/README.md` for data-free verification, and `config/README.md` for configuration semantics.
 
 ## Confirmed standards
