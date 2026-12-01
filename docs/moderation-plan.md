@@ -80,16 +80,18 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
 
 - Adjusted prediction curves with confidence bands, one per subgroup or
   systolic percentile, from `marginaleffects::plot_predictions(draw = FALSE)`.
-  Bands are conventional or HC3, matching the selected inference. Each curve is
-  clipped to its model's 3rd–97th percentile sleep window.
+  Plots show conventional bands only; HC3 inference is in the tables. Each
+  curve is clipped to its model's 3rd–97th percentile sleep window.
 - The X range for each predictor is the 3rd–97th percentile of the ABPM
   population. Y limits are fitted to the visible bands, plus observations when
   points are shown, with 4% padding. Use the cowplot theme and a bottom legend.
 - Optional observed points from the exact model sample: coloured by subgroup,
   or with a continuous colour scale for systolic BP. Points are unadjusted and
   carry no identifiers.
-- Views: individual outcomes, all-fluid and all-MRI panels, and paired-biomarker
-  views showing both fluids.
+- Views: all-fluid and all-MRI panels, and paired-biomarker views showing both
+  fluids. No single-outcome views (each outcome appears in its panel). One
+  shared legend per panel; continuous-moderator points share one colour scale
+  per job. About 1,200 PNGs in total.
 
 ## Report
 
@@ -99,7 +101,7 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
   `<output_root>/moderation/report-assets/exploration/`.
 - Tabs: Moderation and Demographics. No methods section.
 - Moderation selectors: moderator, cohort, adjustment profile, predictor,
-  inference (default conventional), outcome/group and contrast (default
+  outcome group, table inference (default conventional) and contrast (default
   25th–75th, or all). Global points toggle, off by default.
 - Table columns: outcome, subgroup or systolic level, N, subgroup N, contrast,
   difference (95% CI), p and interaction p. CSV downloads contain the
