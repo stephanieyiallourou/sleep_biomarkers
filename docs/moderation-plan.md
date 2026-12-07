@@ -84,7 +84,7 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
   curve is clipped to its model's 3rd–97th percentile sleep window.
 - The X range for each predictor is the 3rd–97th percentile of the ABPM
   population. Y limits are fitted to the visible bands, plus observations when
-  points are shown, with 4% padding. Use the cowplot theme and a bottom legend.
+  points are shown, with 4% padding. Use the lab theme (`theme_lab()`, identical to the cowplot theme used before) and a bottom legend.
 - Optional observed points from the exact model sample: coloured by subgroup,
   or with a continuous colour scale for systolic BP. Points are unadjusted and
   carry no identifiers.
@@ -97,7 +97,7 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
 
 - A separate self-contained offline HTML,
   `<output_root>/moderation/sleep-bp-moderation-exploration.html`, rendered
-  only in exploration mode (100 dpi PNG, no PDF). Assets are stored under
+  only in exploration mode (150 dpi WebP, no PDF). Assets are stored under
   `<output_root>/moderation/report-assets/exploration/`.
 - Tabs: Moderation and Demographics. No methods section.
 - Moderation selectors: moderator, cohort, adjustment profile, predictor,

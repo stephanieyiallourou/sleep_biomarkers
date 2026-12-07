@@ -8,8 +8,8 @@ write_report_plot_fragment <- function(
   output_root,
   keys = c("cohort", "analysis_profile", "predictor")
 ) {
-  png_paths <- plot_files[endsWith(plot_files, ".png")]
-  ids <- tools::file_path_sans_ext(basename(png_paths))
+  image_paths <- plot_files[!endsWith(plot_files, ".pdf")]
+  ids <- tools::file_path_sans_ext(basename(image_paths))
   specs <- plot_specs[match(ids, plot_id)]
   key <- unique(specs[, ..keys])
   job_id <- do.call(paste, c(key, sep = "__"))
@@ -26,8 +26,13 @@ write_report_plot_fragment <- function(
   pdf_paths <- plot_files[endsWith(plot_files, ".pdf")]
   for (i in seq_len(nrow(specs))) {
     asset <- copy(specs[i])
+    format <- tools::file_ext(image_paths[[i]])
+    asset[, image_format := format]
     asset[,
-      png := base64enc::dataURI(file = png_paths[[i]], mime = "image/png")
+      image := base64enc::dataURI(
+        file = image_paths[[i]],
+        mime = paste0("image/", format)
+      )
     ]
     if ("pdf" %in% render_settings$formats) {
       pdf <- pdf_paths[match(

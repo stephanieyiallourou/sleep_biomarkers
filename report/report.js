@@ -28,17 +28,17 @@
     const data = JSON.parse(payload.textContent);
     let showPoints = false;
     document.getElementById("report-mode").textContent = data.report_mode === "exploration"
-      ? "Exploration · 100 dpi · PNG only" : "Publication · PNG + PDF";
+      ? "Exploration · 150 dpi · WebP only" : "Publication · PNG + PDF";
     const predictorLabels = Object.fromEntries(data.predictors.map(r => [r.predictor, r.predictor_label]));
     const label = value => predictorLabels[value] || labels[value] || value;
     const { element, selector, download, csvDownload, table, wireTabs, demographicsTable } = common.createDom(document, label);
     function showView(parent, view, contrast) {
       const heading = element("h3", view.selection_label); parent.append(heading);
       const img = element("img", null, "report-plot");
-      img.src = view.png; img.alt = `${view.selection_label}: ${label(view.predictor)}, ${label(view.inference_type)}`;
+      img.src = view.image; img.alt = `${view.selection_label}: ${label(view.predictor)}, ${label(view.inference_type)}`;
       parent.append(img);
       const downloads = element("div", null, "downloads"); parent.append(downloads);
-      download(downloads, "Download PNG", view.png, `${view.plot_id}.png`);
+      download(downloads, `Download ${view.image_format.toUpperCase()}`, view.image, `${view.plot_id}.${view.image_format}`);
       if (view.pdf) download(downloads, "Download PDF", view.pdf, `${view.plot_id}.pdf`);
       let rows = filterView(data.results, view);
       // Conventional downloads, like the display, do not offer HC3-only q-values.

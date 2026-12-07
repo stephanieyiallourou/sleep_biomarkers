@@ -10,7 +10,6 @@
       # R packages beyond the workbench base set.
       rPackages = p: [
         p.base64enc
-        p.cowplot
         p.ggnewscale
         p.lmtest
         p.marginaleffects

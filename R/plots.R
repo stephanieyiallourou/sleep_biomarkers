@@ -1,8 +1,8 @@
 make_report_render_settings <- function(mode, settings) {
   mode <- match.arg(mode, c("publication", "exploration"))
   settings$mode <- mode
-  settings$dpi <- if (mode == "exploration") 100 else settings$dpi
-  settings$formats <- if (mode == "exploration") "png" else c("png", "pdf")
+  settings$dpi <- if (mode == "exploration") 150 else settings$dpi
+  settings$formats <- if (mode == "exploration") "webp" else c("png", "pdf")
   settings
 }
 
@@ -196,7 +196,7 @@ build_report_plot <- function(
         ylim = c(y_axis$y_min, y_axis$y_max),
         expand = FALSE
       ) +
-      cowplot::theme_cowplot() +
+      theme_lab() +
       theme(
         legend.position = if (spec$plot_view == "overlay") "bottom" else "none"
       ) +
@@ -209,7 +209,8 @@ compose_report_plot <- function(plots) {
   if (length(plots) == 1L) {
     return(plots[[1]])
   }
-  cowplot::plot_grid(plotlist = plots, ncol = 2, labels = "AUTO")
+  patchwork::wrap_plots(plots, ncol = 2) +
+    patchwork::plot_annotation(tag_levels = "A")
 }
 
 # Single-view interface also serves as the unbatched benchmark reference.
@@ -241,6 +242,27 @@ report_plot_height <- function(n) {
   if (n <= 2L) 4 else 3.5 * ceiling(n / 2)
 }
 
+# PNG and PDF for publication, lossy WebP for screen reports.
+report_plot_device <- function(path, dpi) {
+  if (endsWith(path, ".pdf")) {
+    return(grDevices::cairo_pdf)
+  }
+  if (endsWith(path, ".webp")) {
+    return(function(filename, width, height, ...) {
+      ragg::agg_webp(
+        filename,
+        width = width,
+        height = height,
+        units = "in",
+        res = dpi,
+        lossy = TRUE,
+        quality = 80
+      )
+    })
+  }
+  "png"
+}
+
 save_report_plot <- function(plot, spec, export_settings, output_root) {
   directory <- file.path(
     output_root,
@@ -265,7 +287,7 @@ save_report_plot <- function(plot, spec, export_settings, output_root) {
       units = "in",
       dpi = export_settings$dpi,
       bg = export_settings$background,
-      device = if (endsWith(path, ".pdf")) grDevices::cairo_pdf else "png"
+      device = report_plot_device(path, export_settings$dpi)
     )
   }
   paths
@@ -567,7 +589,7 @@ build_moderation_plot <- function(
         ylim = c(y_axis$y_min, y_axis$y_max),
         expand = FALSE
       ) +
-      cowplot::theme_cowplot() +
+      theme_lab() +
       theme(
         legend.position = "bottom",
         legend.box = "horizontal",
@@ -584,29 +606,17 @@ build_moderation_plot <- function(
   if (length(plots) == 1L) plots[[1]] else compose_moderation_plot(plots)
 }
 
-# Outcome plots without legends, then their shared legend once underneath.
+# Outcome plots in a grid with their shared legend once underneath. Every
+# outcome plot carries the same legend (continuous-moderator points share colour
+# limits across the job), so patchwork collects it.
 compose_moderation_plot <- function(plots) {
-  legend <- cowplot::get_plot_component(plots[[1]], "guide-box-bottom")
-  bare <- lapply(plots, function(plot) plot + theme(legend.position = "none"))
-  panel <- if (length(bare) == 1L) {
-    bare[[1]]
-  } else {
-    cowplot::plot_grid(plotlist = bare, ncol = 2, labels = "AUTO")
+  if (length(plots) == 1L) {
+    return(plots[[1]])
   }
-  # Size the legend row in inches so it fits whatever the panel's height.
-  total <- report_plot_height(length(plots))
-  legend_height <- grid::convertHeight(
-    sum(legend$heights),
-    "in",
-    valueOnly = TRUE
-  ) +
-    .15
-  cowplot::plot_grid(
-    panel,
-    legend,
-    ncol = 1,
-    rel_heights = c(total - legend_height, legend_height)
-  )
+  patchwork::wrap_plots(plots, ncol = 2) +
+    patchwork::plot_layout(guides = "collect") +
+    patchwork::plot_annotation(tag_levels = "A") &
+    theme(legend.position = "bottom")
 }
 
 # Binds the moderator specification for write_plot_job's builder interface.

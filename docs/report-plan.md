@@ -60,7 +60,7 @@ without model fitting in the document or browser, and without external assets.
   observations inside the displayed X window. Both use 4% padding.
   A short visible note distinguishes unadjusted points from adjusted curves.
 - Approved extension: `report_mode` selects publication (300 dpi PNG + PDF) or
-  exploration (100 dpi PNG only). Exploration must not render or embed PDFs.
+  exploration (150 dpi lossy WebP only; changed from 100 dpi PNG in the workbench migration). Exploration must not render or embed PDFs.
   The two modes reuse fits/predictions and write distinct asset/report paths.
   Only the selected mode is built; both scatter states are available in either.
   Selection-specific CSVs contain all contrasts at full precision. Separate

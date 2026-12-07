@@ -74,7 +74,7 @@ Edit `outcome_settings.csv` with one row per outcome:
 
 - `outcome`: exact analysis column name, matching `model_outcomes.csv`.
 - `outcome_label`: individual-plot y-axis label and readable label in result exports.
-- `panel_label`: legacy panel label; active cowplot panels use automatic letters.
+- `panel_label`: legacy panel label; active patchwork panels use automatic letters.
 - `y_min`, `y_max`: legacy limits, no longer used by active main-effect plots.
   No active plots use them.
 - `outcome_family`: FDR correction family (`plasma`, `csf`, or `mri` in the current analyses). Changing this is a statistical decision: it changes which contrast p-values are adjusted together.
@@ -83,7 +83,7 @@ Edit `outcome_settings.csv` with one row per outcome:
 `report_plot_spec` defines available individual/grouped views and their ordered
 outcome list-columns. MRI panels follow CSV row order. Fluid panels follow
 `biomarker_pairs`, with plasma then CSF adjacent for each biomarker. Both use
-two-column cowplot panels with automatic letter labels; an odd number leaves
+two-column patchwork panels with automatic letter labels; an odd number leaves
 the final slot empty. Paired individual views show both fluids together.
 
 `report_plot_job` partitions these views into one row per cohort, adjustment
@@ -128,11 +128,11 @@ do not affect fitting or contrast calculations. Cowplot supplies theme and panel
 Set the `report_mode` target in `pipeline/05-plots.R` to `"publication"` (default) or
 `"exploration"`. Publication writes `<output_root>/sleep-biomarkers.html`, with
 300 dpi PNG and PDF downloads. Exploration writes
-`<output_root>/sleep-biomarkers-exploration.html`, using 100 dpi PNGs and **no PDF
+`<output_root>/sleep-biomarkers-exploration.html`, using 150 dpi lossy WebP images and **no PDF
 rendering or embedding**. Only the selected mode is generated; switching modes
 reuses models and prediction tables. Mode-specific asset paths keep previous
-exports separate. At the same physical size, 100 dpi has one ninth the pixels of
-300 dpi; a standard two-column panel is about 1170 pixels wide.
+exports separate. At the same physical size, 150 dpi has a quarter of the pixels of
+300 dpi, and lossy WebP (quality 80) is about a third the size of the PNG at the same resolution; a standard two-column panel is about 1755 pixels wide.
 
 The global **Show observed points** checkbox switches all Primary/Secondary
 plots and plot downloads between precomputed versions, off by default. Points

@@ -118,8 +118,8 @@ test_that("synthetic models, views, payloads and the Quarto report work end to e
     export_settings
   )
   expect_all(
-    exploration_settings$dpi == 100,
-    identical(exploration_settings$formats, "png"),
+    exploration_settings$dpi == 150,
+    identical(exploration_settings$formats, "webp"),
     export_settings$dpi == 72
   )
   single <- specs[selection == "p" & plot_view == "isolated"][1]
@@ -318,15 +318,18 @@ test_that("synthetic models, views, payloads and the Quarto report work end to e
       identical(asset$metadata_precision, 0.12345678901234567)
     )
     original_png <- paths[basename(paths) == paste0(asset$plot_id, ".png")]
-    expect_all(identical(
-      asset$png,
-      base64enc::dataURI(file = original_png, mime = "image/png")
-    ))
+    expect_all(
+      identical(asset$image_format, "png"),
+      identical(
+        asset$image,
+        base64enc::dataURI(file = original_png, mime = "image/png")
+      )
+    )
   }
   expect_all(
     length(decoded$plots) == nrow(chosen),
     !"model_data" %in% names(decoded),
-    startsWith(decoded$plots[[1]]$png, "data:image/png;base64,"),
+    startsWith(decoded$plots[[1]]$image, "data:image/png;base64,"),
     startsWith(decoded$plots[[1]]$pdf, "data:application/pdf;base64,")
   )
   exploration_paths <- unlist(lapply(seq_len(nrow(chosen)), function(i) {
@@ -343,7 +346,7 @@ test_that("synthetic models, views, payloads and the Quarto report work end to e
     )
   }))
   expect_all(
-    all(endsWith(exploration_paths, ".png")),
+    all(endsWith(exploration_paths, ".webp")),
     !length(list.files(
       file.path(tmp, "report-assets", "exploration"),
       pattern = "\\.pdf$",
@@ -355,7 +358,7 @@ test_that("synthetic models, views, payloads and the Quarto report work end to e
   }))
   expect_all(
     setequal(basename(exploration_paths), basename(batched_exploration)),
-    all(endsWith(batched_exploration, ".png")),
+    all(endsWith(batched_exploration, ".webp")),
     identical(
       unname(tools::md5sum(exploration_paths)),
       unname(tools::md5sum(batched_exploration[
@@ -437,6 +440,6 @@ test_that("synthetic models, views, payloads and the Quarto report work end to e
     identical(embedded_json(lightweight_document), lightweight)
   )
   cat(
-    "PASS: scatter variants, PNG-only exploration, synthetic inference, comparisons, axes, cowplot PNG/PDF exports, demographics and self-contained Quarto report\n"
+    "PASS: scatter variants, WebP-only exploration, synthetic inference, comparisons, axes, patchwork PNG/PDF exports, demographics and self-contained Quarto report\n"
   )
 })

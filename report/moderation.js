@@ -34,7 +34,7 @@
     if (!payload) return; // The data-free Quarto shell has no result payload.
     const data = JSON.parse(payload.textContent);
     let showPoints = false;
-    document.getElementById("report-mode").textContent = "Exploration · 100 dpi · PNG only";
+    document.getElementById("report-mode").textContent = "Exploration · 150 dpi · WebP only";
     const moderatorLabels = Object.fromEntries(data.moderators.map(r => [r.moderator, r.label]));
     const predictorLabels = Object.fromEntries(data.predictors.map(r => [r.predictor, r.predictor_label]));
     const label = value => moderatorLabels[value] || predictorLabels[value] || labels[value] || value;
@@ -48,11 +48,11 @@
     function showView(parent, view, contrast, inference) {
       parent.append(element("h3", view.selection_label));
       const img = element("img", null, "report-plot");
-      img.src = view.png;
+      img.src = view.image;
       img.alt = `${view.selection_label} by ${label(view.moderator)}: ${label(view.predictor)}, conventional bands`;
       parent.append(img);
       const downloads = element("div", null, "downloads"); parent.append(downloads);
-      download(downloads, "Download PNG", view.png, `${view.plot_id}.png`);
+      download(downloads, `Download ${view.image_format.toUpperCase()}`, view.image, `${view.plot_id}.${view.image_format}`);
       const rows = orderRows(filterView(data.results, { ...view, inference_type: inference }), view.outcomes);
       csvDownload(downloads, rows, `${view.plot_id}_${inference}_results.csv`);
       const visible = rows.filter(r => contrast === "all" || r.contrast === contrast);

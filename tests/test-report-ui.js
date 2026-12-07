@@ -29,7 +29,7 @@ function exercise(mode) {
       const plot_id = `${analysis_profile}_${inference_type}_${show_points}`;
       const view = { analysis_profile, show_points, inference_type, plot_id,
         cohort: 'model_specific', predictor: 'sleep', selection: analysis_profile === 'mri' ? 'all_mri' : 'all_fluid',
-        selection_label: 'Synthetic outcomes', outcomes: ['y'], plot_view: 'isolated', png: `png:${plot_id}` };
+        selection_label: 'Synthetic outcomes', outcomes: ['y'], plot_view: 'isolated', image: `image:${plot_id}`, image_format: mode === 'publication' ? 'png' : 'webp' };
       if (mode === 'publication') view.pdf = `pdf:${plot_id}`;
       return view;
     })));
@@ -61,13 +61,14 @@ function exercise(mode) {
     assert.equal(nodes['points-note'].hidden, !checked);
     assert.deepEqual(descendants(nodes.secondary).filter(n => n.tag === 'select').map(n => n.value), controlsBefore);
     const links = plotNodes().filter(n => n.tag === 'a');
-    assert(links.filter(n => n.textContent === 'Download PNG').every(n => n.href.endsWith(`_${checked}`)));
+    const imageLabel = mode === 'publication' ? 'Download PNG' : 'Download WEBP';
+    assert(links.filter(n => n.textContent === imageLabel).every(n => n.href.endsWith(`_${checked}`)));
     assert.equal(links.filter(n => n.textContent === 'Download PDF').length, mode === 'publication' ? 3 : 0);
     tabs[1].events.click();
     assert.equal(nodes.secondary.hidden, false);
     assert(images().every(n => n.src.endsWith(`_${checked}`)));
   }
-  assert(nodes['report-mode'].textContent.includes(mode === 'exploration' ? '100 dpi' : 'Publication'));
+  assert(nodes['report-mode'].textContent.includes(mode === 'exploration' ? '150 dpi' : 'Publication'));
 }
 exercise('publication');
 exercise('exploration');

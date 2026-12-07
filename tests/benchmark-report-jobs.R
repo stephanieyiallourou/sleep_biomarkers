@@ -121,7 +121,7 @@ local({
     timers <- rbindlist(lapply(files[endsWith(files, ".timing.csv")], fread))
     stopifnot(
       length(fragments) == nrow(jobs),
-      sum(endsWith(files, ".png")) == nrow(fixture$specs),
+      sum(endsWith(files, ".webp")) == nrow(fixture$specs),
       !any(endsWith(files, ".pdf"))
     )
     summaries[[schedule]] <- data.table(
