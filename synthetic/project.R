@@ -1,15 +1,20 @@
-# Project hooks for the synthetic-data template (agent-workshop
-# skills/synthetic-data). Everything specific to sleep_biomarkers lives here.
-source("synthetic/core.R")
+# Project-specific synthetic inputs (see the synthetic-data skill). The
+# dictionary describes every raw input column the pipeline reads; this file
+# turns it into the invented files stage 0 hands to the load stage. Every value
+# is invented; nothing is derived from study data.
 
-# Real input paths, resolved the same way as _targets.R. Called only by the
-# structure check's human-operator mode; agents never call it.
-real_input_paths <- function(env_file = ".env") {
-  dotenv::load_dot_env(env_file)
-  c(
-    main = file.path(Sys.getenv("SLEEP_BIOMARKER_DIR"), "example1.csv"),
-    batch = Sys.getenv("SLEEP_BIOMARKER_BATCH_FILE")
-  )
+# Planted effects for the synthetic run: functions(data) -> data, applied to
+# complete generated values before missingness. They act on raw input columns,
+# so write them on the scale the pipeline models (pTau-217 is logged in
+# preparation: multiply it by exp(effect)). A function, not a list, so targets
+# tracks changes to it. Empty: structure only. Example:
+#   list(function(data) {
+#     z <- as.numeric(scale(data$psg_n3_per))
+#     nocturnal <- data$BP24h_asleep_sys_mean >= 120 | data$BP24h_asleep_dia_mean >= 70
+#     data[, ptau217_mean_conc_plasma := ptau217_mean_conc_plasma * exp(-0.10 * z - 0.20 * z * nocturnal)]
+#   })
+synthetic_effects <- function() {
+  list()
 }
 
 # One plasma row per participant; CSF rows for participants with any CSF
@@ -43,39 +48,16 @@ make_variable_exclusions <- function() {
   )
 }
 
-generate_synthetic_inputs <- function(
-  output_dir = "synthetic/data",
-  dictionary_file = "synthetic/dictionary.csv",
-  blocks_file = "synthetic/blocks.csv",
-  effects = read_effects("synthetic/effects.R"),
-  config_source = "config",
+# Both input tables from one fixed seed, so the invented study is identical on
+# every run and machine, independent of target order or worker.
+generate_synthetic_tables <- function(
+  dictionary,
+  blocks,
+  effects,
   n = 241L,
   seed = 20261201L
 ) {
   set.seed(seed)
-  dictionary <- read_dictionary(dictionary_file)
-  blocks <- fread(blocks_file)
-  main_data <- make_table(dictionary, blocks, "main", n, effects)
-  batch_data <- make_batch_data(main_data)
-  config_dir <- file.path(output_dir, "config")
-  dir.create(config_dir, recursive = TRUE, showWarnings = FALSE)
-  # Only the three non-ID configuration files are copied.
-  for (name in c(
-    "model_outcomes.csv",
-    "outcome_settings.csv",
-    "predictor_labels.csv"
-  )) {
-    file.copy(
-      file.path(config_source, name),
-      file.path(config_dir, name),
-      overwrite = TRUE
-    )
-  }
-  write_table(
-    make_variable_exclusions(),
-    file.path(config_dir, "variable_exclusions.csv")
-  )
-  write_table(main_data, file.path(output_dir, "example1.csv"))
-  write_table(batch_data, file.path(output_dir, "biomarker_batches.csv"))
-  invisible(list(main = main_data, batch = batch_data))
+  main <- make_synthetic_table(dictionary, blocks, "main", n, effects)
+  list(main = main, batch = make_batch_data(main))
 }

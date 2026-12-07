@@ -1,2 +1,8 @@
-synthetic:
+# The default project runs on synthetic inputs: a bare tar_make() never
+# touches real data. Real runs: TAR_PROJECT=real (just run-real).
+main:
+  script: run-synthetic.R
   store: _targets_synthetic
+real:
+  script: run-real.R
+  store: _targets

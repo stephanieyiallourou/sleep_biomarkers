@@ -3,9 +3,9 @@
 # and timing files live in a fresh temporary directory and are removed afterward.
 library(targets)
 library(data.table)
-source("R/output_targets.R")
-source("R/plot_jobs.R")
-source("tests/helpers/report-job-fixture.R")
+source("R/plots.R")
+source("R/report.R")
+source("tests/testthat/helper-report-job-fixture.R")
 
 local({
   tmp <- tempfile("synthetic-plot-benchmark-")
@@ -17,22 +17,9 @@ local({
   })
   fixture <- make_synthetic_plot_inputs()
   saveRDS(fixture, file.path(tmp, "fixture.rds"))
-  for (file in c("R/output_targets.R", "R/plot_jobs.R")) {
+  for (file in c("R/plots.R", "R/report.R")) {
     file.copy(file, file.path(tmp, basename(file)))
   }
-  functions <- Filter(
-    function(expr) {
-      is.call(expr) &&
-        identical(expr[[1]], as.name("<-")) &&
-        is.call(expr[[3]]) &&
-        identical(expr[[3]][[1]], as.name("function"))
-    },
-    as.list(parse("R/report_targets.R"))
-  )
-  writeLines(
-    unlist(lapply(functions, deparse)),
-    file.path(tmp, "report-functions.R")
-  )
   jobs <- with(
     fixture,
     make_plot_jobs(specs, curves, points, x_limits, settings, labels)
@@ -92,7 +79,7 @@ local({
     writeLines(
       c(
         'library(targets); library(data.table); library(crew); library(ggplot2)',
-        'tar_source(files = c("output_targets.R", "plot_jobs.R", "report-functions.R"))',
+        'tar_source(files = c("plots.R", "report.R"))',
         'timed_export <- function(expr, root) { before <- proc.time(); files <- force(expr); delta <- proc.time() - before; timing <- file.path(root, paste0(targets::tar_name(), ".timing.csv")); fwrite(data.table(worker_cpu = sum(delta[1:2]), elapsed = unname(delta[3])), timing); c(files, timing) }',
         'tar_option_set(packages = c("data.table", "ggplot2"), controller = crew_controller_local(workers = 2), format = "rds", retrieval = "auto", memory = "auto")',
         paste0('list(', paste(c(input_targets, exports), collapse = ',\n'), ')')

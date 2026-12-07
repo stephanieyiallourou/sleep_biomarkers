@@ -181,48 +181,28 @@ publish_report <- function(
   path
 }
 
-report_targets <- list(
-  tar_target(
-    report_plot_fragment,
-    write_report_plot_fragment(
-      report_plot_spec,
-      report_plot_files,
-      report_render_settings,
-      output_root
-    ),
-    pattern = map(report_plot_files),
-    format = "file",
-    retrieval = "worker"
-  ),
-  tar_target(
-    report_payload_file,
-    write_report_payload(
-      report_plot_fragment,
-      main_effect_results,
-      main_effect_fdr_results,
-      matched_sensitivity_results,
-      demographic_tables,
-      outcome_settings,
-      predictor_display_spec,
-      output_root,
-      report_render_settings
-    ),
-    format = "file"
-  ),
-  tarchetypes::tar_quarto(
-    report_shell,
-    path = "report/results.qmd",
-    extra_files = c(
-      "report/report.css",
-      "report/controls.html",
-      "report/report-common.js",
-      "report/report.js"
-    ),
-    quiet = TRUE
-  ),
-  tar_target(
-    results_report,
-    publish_report(report_shell, report_payload_file, output_root, report_mode),
-    format = "file"
+write_moderation_payload <- function(
+  plot_fragments,
+  results,
+  demographics,
+  moderator_spec,
+  settings,
+  predictor_labels,
+  output_root,
+  render_settings
+) {
+  tables <- list(
+    report_mode = render_settings$mode,
+    results = prepare_result_export(results, settings, predictor_labels),
+    demographics = demographics,
+    moderators = moderator_spec,
+    predictors = predictor_labels
   )
-)
+  path <- file.path(
+    output_root,
+    "report-assets",
+    render_settings$mode,
+    "payload.json"
+  )
+  stream_report_payload(plot_fragments, tables, path)
+}

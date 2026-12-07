@@ -9,7 +9,7 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
 - Separate paper: adults with poor sleep in combination with hypertension may
   be particularly vulnerable to brain injury. This paper reports moderation
   only, with no plain main-effect results.
-- Shares this repository, `_targets.R`, the targets store and upstream data
+- Shares this repository, the pipeline, the targets store and upstream data
   preparation with the main paper (`moderation_targets` group). Main-paper
   targets and outputs must not change, apart from the agreed move of generic
   report JavaScript into a shared file (same content and behaviour).
@@ -119,37 +119,28 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
 
 ## Implementation map
 
-New:
+The moderation paper is part of the stage files, after the workbench migration
+(the original design put it in separate `moderation_*` files):
 
-- `R/moderation_helpers.R`: `derive_nocturnal_htn`,
-  `prepare_moderation_data`, `fit_moderation`, `extract_moderation_results`,
-  `predict_moderation_curves`, `extract_moderation_observations`,
-  `build_moderation_plot` and the moderation payload writer.
-- `R/moderation_targets.R`: thresholds, `moderator_spec`,
-  `moderation_analysis_data`, the common complete-case cohort,
-  `moderation_model_spec` (the existing spec builder crossed with
-  `moderator_spec`), fits, results, predictions, observations, X limits,
-  plot specs and jobs, files, fragments, payload, the Quarto shell, the
-  published report, demographics and result CSV exports under
-  `<output_root>/moderation/`.
-- `report/moderation/`: a Quarto shell, `controls.html` and `moderation.js`.
-- `report/report-common.js`: selector, table, CSV, download and tab helpers
-  moved out of `report.js`.
+- `R/prepare.R`: `derive_nocturnal_htn`, `prepare_moderation_data`.
+- `R/models.R`: `make_moderation_specs` (the existing spec builder crossed with
+  `moderator_spec`) and `fit_moderation`.
+- `R/results.R`: `extract_moderation_results`, `predict_moderation_curves`,
+  `extract_moderation_observations` and the result CSV writer.
+- `R/plots.R`: `make_moderation_plot_specs`, `build_moderation_plot`,
+  `compose_moderation_plot`.
+- `R/report.R`: the moderation payload writer.
+- `pipeline/`: thresholds, `moderator_spec` and the populations (02); model
+  specs and fits, one static layer by cohort (03); results, predictions,
+  observations, demographics and exports under `<output_root>/moderation/`
+  (04); X limits, plot specs, jobs and files (05); fragments, payload, the
+  Quarto shell and the published report (06).
+- `report/moderation.qmd`, `report/moderation-controls.html`,
+  `report/moderation.js`; shared selector helpers in `report/report-common.js`.
 
-Generalised, with main-paper outputs kept identical:
-
-- `make_plot_jobs`: job key columns become an argument (default unchanged).
-  Moderation jobs also key on the moderator.
-- `write_plot_job` / `build_job_components`: the plot builder becomes an
-  argument (default `build_report_plot`).
-- `publish_report`: the output filename becomes an argument.
-- `report.js` and the main Quarto shell: load `report-common.js`.
-
-Removed: `R/interaction_targets.R`, `R/interaction_plot_helpers.R` and their
-references in the README and `config/README.md`.
-
-`_targets.R`: add `moderation_targets` and remove the commented-out interaction
-group.
+Generalised, with main-paper outputs kept identical: `make_plot_jobs` (job key
+columns are an argument), `write_plot_job` / `build_job_components` (the plot
+builder is an argument), `publish_report` (the output filename is an argument).
 
 ## Verification (data-free only)
 

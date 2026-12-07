@@ -13,55 +13,43 @@ nothing is derived from participant values.
   `missing_pct` (per-variable, in addition to block missingness), `source`
   (`code`, `user` or `literature`) and `notes` (constraints the code imposes).
 - `blocks.csv`: whole-block missingness, e.g. all CSF columns missing together.
-- `effects.R`: optional planted effects applied before missingness. Empty by
-  default (structure only).
-- `core.R`: generic dictionary-driven generator (plain R/`data.table`), from
-  the agent-workshop `synthetic-data` skill. Edit `project.R` instead.
-- `project.R`: this project's hooks: batch file, invented exclusions, config
-  copies, `real_input_paths()` and `generate_synthetic_inputs()`.
-- `generate.R`: entry point. Writes `synthetic/data/` (gitignored):
-  `example1.csv`, `biomarker_batches.csv` and `config/` (three copied non-ID
-  configuration files plus invented exclusions).
-- `check-structure.R` (generic): compares a file with the dictionary and prints only
-  column names, types and level labels that differ.
+- `project.R`: this project's generation, built on the workbench package's
+  `make_synthetic_table()`: the batch file, invented exclusions and the planted
+  effects (`synthetic_effects()`, empty by default: structure only).
+
+Generated inputs (`synthetic/data/`) are gitignored; the three non-ID
+configuration files are read from `config/` and the invented exclusions are
+written alongside the other generated inputs.
 
 ## Running
 
 ```sh
-just synthetic   # regenerate inputs, then TAR_PROJECT=synthetic tar_make()
+just run   # stage 0 generates the inputs, then every output is built
 ```
 
-`TAR_PROJECT=synthetic` selects the `_targets.yaml` project with its own store,
-`_targets_synthetic/`. `_targets.R` then skips `.env` and uses
-`synthetic/data`, `synthetic/data/config` and `synthetic/outputs`. Generated
-data, the synthetic store and outputs are gitignored. A full run takes several
-minutes; start it as a tracked background job. Targets in the synthetic store
-can be read with `tar_read(name, store = "_targets_synthetic")`.
+A bare `tar_make()` runs the synthetic project (`_targets.yaml`), with its own
+store `_targets_synthetic/` and outputs under `outputs/synthetic/`. The
+dictionary is a pipeline input, so editing it regenerates the inputs and reruns
+what depends on them. A full run takes several minutes; start it as a tracked
+background job. Read targets with `tar_read(name)`.
 
-`tests/test-synthetic-structure.R` checks that generated files match the
-dictionary and that the seed reproduces them.
+`tests/testthat/test-synthetic-structure.R` checks that generated files match
+the dictionary, that the seed reproduces them and that drift is reported by name
+only.
 
 ## Keeping the dictionary accurate
 
 When the pipeline reads a new input column, add a dictionary row in the same
-change. A human operator can check both real files, with paths read from
-`.env` as in `_targets.R`:
-
-```sh
-nix develop -c Rscript --vanilla synthetic/check-structure.R
-```
-
-Agents run it only with an explicit synthetic file, e.g.
-`synthetic/check-structure.R main synthetic/data/example1.csv`, which never
-reads `.env`.
-
-It reports missing columns, type mismatches and undeclared level labels, and
-counts undeclared columns. Review the output before sharing it with an agent.
+change. The real run checks every input against the dictionary on each run
+(`read_checked()` in stage 1): it stops with missing columns, type mismatches
+and undeclared level labels, naming columns and labels only, and ignores real
+columns the dictionary does not list. The human operator can send that message
+to an agent.
 
 ## Planted effects
 
-Add functions to `synthetic_effects` in `effects.R`. Each takes and returns the
-generated `data.table` before missingness. Write effects on the modelled scale
-(e.g. multiply raw pTau-217 by `exp(beta * x)` because it is logged in
-preparation). Changing effects changes the inputs and invalidates the synthetic
-store only.
+Return functions from `synthetic_effects()` in `project.R`. Each takes and
+returns the generated `data.table` before missingness. Write effects on the
+modelled scale (e.g. multiply raw pTau-217 by `exp(beta * x)` because it is
+logged in preparation). `synthetic_effects` is a function so targets tracks it:
+changing effects changes the inputs and invalidates the synthetic store only.

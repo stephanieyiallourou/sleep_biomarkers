@@ -1,30 +1,7 @@
 # Entirely synthetic. Reads only explicitly listed source files, writes only
 # inside a fresh temporary directory, and renders a copied data-free Quarto shell.
-library(data.table)
-library(targets)
-library(rms)
-library(marginaleffects)
-library(sandwich)
-library(lmtest)
-library(ggplot2)
-source("R/cohort_helpers.R")
-source("R/analysis_targets.R")
-source("R/output_targets.R")
-source("R/plot_jobs.R")
-source("R/demographics_targets.R")
-# Load only helpers, not tar_quarto definitions that discover project files.
-for (expr in as.list(parse("R/report_targets.R"))) {
-  if (
-    is.call(expr) &&
-      identical(expr[[1]], as.name("<-")) &&
-      is.call(expr[[3]]) &&
-      identical(expr[[3]][[1]], as.name("function"))
-  ) {
-    eval(expr)
-  }
-}
 
-local({
+test_that("synthetic models, views, payloads and the Quarto report work end to end", {
   tmp <- tempfile("synthetic-report-")
   dir.create(tmp)
   on.exit(unlink(tmp, recursive = TRUE))
@@ -73,7 +50,7 @@ local({
     extract_matched_comparison,
     contrast_probs = c(.25, .5, .75)
   ))
-  stopifnot(
+  expect_all(
     nrow(comparisons) > 0,
     all(comparisons$n_complete <= n - 1),
     all(c("standard", "hc3") %in% comparisons$inference_type),
@@ -106,25 +83,25 @@ local({
     conf_level = .95,
     x_probs = c(.03, .97)
   ))
-  stopifnot(all(c("analysis", "reference") %in% curves$curve_role))
+  expect_all(all(c("analysis", "reference") %in% curves$curve_role))
   check <- dcast(
     curves[curve_role == "analysis"],
     analysis_profile + cohort + predictor + outcome + x ~ inference_type,
     value.var = "estimate"
   )
-  stopifnot(isTRUE(all.equal(check$standard, check$hc3)))
+  expect_all(isTRUE(all.equal(check$standard, check$hc3)))
   xlimits <- make_x_limits(fixture, "sleep", c(.03, .97))
   observations <- rbindlist(lapply(models, extract_plot_observations))
-  stopifnot(
+  expect_all(
     !any(
       c("subject_id", "inference_type", "curve_role") %in% names(observations)
     )
   )
   specs <- make_scatter_variants(make_plot_specs(curves, settings, pairs))
-  stopifnot(
+  expect_all(
     nrow(specs[show_points == TRUE]) == nrow(specs[show_points == FALSE])
   )
-  stopifnot(
+  expect_all(
     !anyDuplicated(specs$plot_id),
     all(lengths(specs[cohort == "paired", outcomes]) == 2L),
     !any(
@@ -140,7 +117,7 @@ local({
     "exploration",
     export_settings
   )
-  stopifnot(
+  expect_all(
     exploration_settings$dpi == 100,
     identical(exploration_settings$formats, "png"),
     export_settings$dpi == 72
@@ -170,7 +147,7 @@ local({
       predictor == single$predictor &
       outcome == "p"
   ]
-  stopifnot(
+  expect_all(
     !any(vapply(
       plain$layers,
       function(x) inherits(x$geom, "GeomPoint"),
@@ -220,7 +197,7 @@ local({
       show_points = chosen$show_points[[i]]
     )
   }))
-  stopifnot(all(file.exists(paths)), all(file.info(paths)$size > 0))
+  expect_all(all(file.exists(paths)), all(file.info(paths)$size > 0))
   inputs_before <- serialize(
     list(chosen, curves, observations, xlimits),
     NULL
@@ -233,7 +210,7 @@ local({
     settings,
     labels
   )
-  stopifnot(
+  expect_all(
     identical(
       inputs_before,
       serialize(list(chosen, curves, observations, xlimits), NULL)
@@ -254,10 +231,10 @@ local({
   batched_paths <- unlist(lapply(seq_len(nrow(jobs)), function(i) {
     write_plot_job(jobs[i], export_settings, file.path(tmp, "batched"))
   }))
-  stopifnot(setequal(basename(paths), basename(batched_paths)))
+  expect_all(setequal(basename(paths), basename(batched_paths)))
   pngs <- paths[endsWith(paths, ".png")]
   paired_pngs <- batched_paths[match(basename(pngs), basename(batched_paths))]
-  stopifnot(identical(
+  expect_all(identical(
     unname(tools::md5sum(pngs)),
     unname(tools::md5sum(paired_pngs))
   ))
@@ -289,7 +266,7 @@ local({
     pairs,
     variables
   )
-  stopifnot(
+  expect_all(
     demographics[
       cohort == "Paired Synthetic pair" & variable == "age",
       cohort_n
@@ -316,11 +293,11 @@ local({
     export_settings
   )
   decoded <- jsonlite::read_json(payload)
-  stopifnot(identical(
+  expect_all(identical(
     sort(vapply(decoded$results, `[[`, numeric(1), "estimate")),
     sort(result$estimate)
   ))
-  stopifnot(setequal(
+  expect_all(setequal(
     vapply(decoded$plots, `[[`, character(1), "plot_id"),
     chosen$plot_id
   ))
@@ -335,18 +312,18 @@ local({
   )
   for (asset in decoded$plots) {
     expected <- expected_metadata[[match(asset$plot_id, chosen$plot_id)]]
-    stopifnot(
+    expect_all(
       identical(asset[names(expected)], expected),
       identical(asset$metadata_note, '</script> & "Quoted" café'),
       identical(asset$metadata_precision, 0.12345678901234567)
     )
     original_png <- paths[basename(paths) == paste0(asset$plot_id, ".png")]
-    stopifnot(identical(
+    expect_all(identical(
       asset$png,
       base64enc::dataURI(file = original_png, mime = "image/png")
     ))
   }
-  stopifnot(
+  expect_all(
     length(decoded$plots) == nrow(chosen),
     !"model_data" %in% names(decoded),
     startsWith(decoded$plots[[1]]$png, "data:image/png;base64,"),
@@ -365,7 +342,7 @@ local({
       chosen$show_points[[i]]
     )
   }))
-  stopifnot(
+  expect_all(
     all(endsWith(exploration_paths, ".png")),
     !length(list.files(
       file.path(tmp, "report-assets", "exploration"),
@@ -376,7 +353,7 @@ local({
   batched_exploration <- unlist(lapply(seq_len(nrow(jobs)), function(i) {
     write_plot_job(jobs[i], exploration_settings, file.path(tmp, "batched"))
   }))
-  stopifnot(
+  expect_all(
     setequal(basename(exploration_paths), basename(batched_exploration)),
     all(endsWith(batched_exploration, ".png")),
     identical(
@@ -409,21 +386,27 @@ local({
     exploration_settings
   )
   lightweight <- jsonlite::read_json(exploration_payload)
-  stopifnot(
+  expect_all(
     lightweight$report_mode == "exploration",
     all(vapply(lightweight$plots, function(x) is.null(x$pdf), logical(1))),
     !any(c("observations", "model_data") %in% names(lightweight))
   )
   # Copy only reviewed static report sources. Quarto runs outside the repository.
-  for (file in c("results.qmd", "report.css", "controls.html", "report-common.js", "report.js")) {
-    file.copy(file.path("report", file), file.path(tmp, file))
+  for (file in c(
+    "results.qmd",
+    "report.css",
+    "controls.html",
+    "report-common.js",
+    "report.js"
+  )) {
+    file.copy(file.path(root, "report", file), file.path(tmp, file))
   }
   old <- setwd(tmp)
   on.exit(setwd(old), add = TRUE, after = FALSE)
   quarto::quarto_render("results.qmd", quiet = FALSE)
   html <- publish_report("results.html", payload, tmp)
   document <- paste(readLines(html, warn = FALSE), collapse = "\n")
-  stopifnot(
+  expect_all(
     grepl('id="report-data"', document, fixed = TRUE),
     grepl("data:application/pdf;base64,", document, fixed = TRUE),
     !grepl('<script[^>]+src="(https?:|report\\.js)', document),
@@ -436,7 +419,7 @@ local({
     end <- regexpr("</script>", rest, fixed = TRUE)
     jsonlite::fromJSON(substring(rest, 1L, end - 1L), simplifyVector = FALSE)
   }
-  stopifnot(identical(embedded_json(document), decoded))
+  expect_all(identical(embedded_json(document), decoded))
   exploration_html <- publish_report(
     "results.html",
     exploration_payload,
@@ -447,7 +430,7 @@ local({
     readLines(exploration_html, warn = FALSE),
     collapse = "\n"
   )
-  stopifnot(
+  expect_all(
     basename(exploration_html) == "sleep-biomarkers-exploration.html",
     !grepl("data:application/pdf", lightweight_document, fixed = TRUE),
     grepl('id="show-observed-points"', lightweight_document, fixed = TRUE),
