@@ -1,4 +1,19 @@
 # Data-free: invented plot tables and explicitly selected source helpers only.
+test_that("long y-axis labels wrap and short ones are untouched", {
+  expect_identical(wrap_axis_label("N3%"), "N3%")
+  expect_identical(
+    wrap_axis_label("Mean WM Free Water (volume fraction)"),
+    "Mean WM Free Water\n(volume fraction)"
+  )
+  expect_true(all(
+    nchar(strsplit(
+      wrap_axis_label("Mean BBB Water Exchange rate (min^-1)"),
+      "\n"
+    )[[1]]) <=
+      22
+  ))
+})
+
 test_that("view-specific Y axes fit their own curves, bands and points, and batched components match", {
   fixture <- make_synthetic_plot_inputs(predictors = "sleep_a")
   spec <- fixture$specs[

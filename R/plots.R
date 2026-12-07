@@ -1,3 +1,9 @@
+# Y-axis titles break onto two lines so long labels stay clear of the panel
+# letters. Result tables keep the full label.
+wrap_axis_label <- function(label, width = 22) {
+  paste(strwrap(label, width), collapse = "\n")
+}
+
 make_report_render_settings <- function(mode, settings) {
   mode <- match.arg(mode, c("publication", "exploration"))
   settings$mode <- mode
@@ -154,7 +160,9 @@ build_report_plot <- function(
       ]
     }
     y_axis <- make_y_limits(outcome_curves, x_axis, points)
-    label <- settings[outcome == selected_outcome, outcome_label]
+    label <- wrap_axis_label(
+      settings[outcome == selected_outcome, outcome_label]
+    )
     plot <- ggplot(
       outcome_curves,
       aes(x = x, y = estimate, colour = curve_role, fill = curve_role)
@@ -599,7 +607,9 @@ build_moderation_plot <- function(
       ) +
       labs(
         x = x_label,
-        y = settings[outcome == selected_outcome, outcome_label]
+        y = wrap_axis_label(
+          settings[outcome == selected_outcome, outcome_label]
+        )
       )
   })
   # write_plot_job builds one outcome per component and composes the view.
