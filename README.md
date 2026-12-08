@@ -15,7 +15,7 @@ Any exception requires explicit user authorization for the specific files, opera
 - `AGENTS.md`: mandatory agent boundaries and project rules.
 - `run-synthetic.R`, `run-real.R`: entry scripts (options, then the stages). `_targets.yaml` makes the synthetic run the default and `TAR_PROJECT=real` the real one.
 - `pipeline/`: target lists, one file per stage, read in order: `00-inputs` (synthetic or real file targets), `01-load`, `02-prepare` (the prepared-data schema and the moderation populations), `03-models` (one static layer by cohort, dynamic branching over spec rows inside), `04-results` (tables, curves, demographics, exports), `05-plots`, `06-report`.
-- `R/`: functions only, grouped by the same stages: `load.R`, `prepare.R`, `models.R`, `results.R`, `plots.R`, `report.R`.
+- `R/`: functions only, numbered like the pipeline stage that first uses them: `01-load.R`, `02-prepare.R`, `03-models.R`, `04-results.R`, `05-plots.R`, `06-report.R` (stage 0 has no functions here). A function never calls one from a later-numbered file.
 - `report/`: self-contained Quarto HTML shells and the selector explorer (JavaScript).
 - `synthetic/`: the input dictionary and the project's synthetic generation (`synthetic/README.md`).
 - `config/README.md`: configuration semantics and scientific consequences of edits.

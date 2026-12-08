@@ -88,5 +88,20 @@ plot_targets <- list(
     ),
     pattern = map(moderation_plot_job),
     format = "file"
+  ),
+
+  # Exploration: one page of histograms per analysis profile.
+  tar_target(
+    exploration_histogram_file,
+    save_histogram_page(
+      data = shared_analysis_data,
+      analysis_profile = profile_config$analysis_profile,
+      predictors = predictors,
+      model_outcome_spec = model_outcome_spec,
+      base_covariates = base_covariates,
+      output_root = output_root
+    ),
+    pattern = map(profile_config),
+    format = "file"
   )
 )

@@ -21,7 +21,7 @@ These checks use invented tables, synthetic inputs generated from `synthetic/dic
 `helper-project.R` loads `R/` and `synthetic/project.R` the way the pipeline does (`R/` holds functions only, so this defines no targets) and provides `expect_all()`, which asserts that every listed condition is TRUE. `helper-report-job-fixture.R` builds invented plot-ready tables.
 
 - `test-config.R`: CSV-to-specification parsing for model outcomes and variable exclusions, including blank/single/multiple covariates, whitespace and malformed-entry errors.
-- `test-pipeline-definition.R`: constructs both entry scripts' target definitions and dependency graph (warnings are failures, apart from the expected missing `.env` in `run-real.R`). Checks that the synthetic and real runs differ only in reading real paths, and that each cohort's models depend on that cohort's data only.
+- `test-pipeline-definition.R`: checks that `R/` and `pipeline/` numbering follows the dependency order (no function or target uses a later-numbered file), and constructs both entry scripts' target definitions and dependency graph (warnings are failures, apart from the expected missing `.env` in `run-real.R`). Checks that the synthetic and real runs differ only in reading real paths, and that each cohort's models depend on that cohort's data only.
 - `test-target-storage-format.R`: runs a tiny synthetic integer pipeline in a temporary store to reproduce an inspection-harness bug: inspecting a QS store with a default-RDS script emits `unknown input format`. Preserving the entry script's `format = "qs"` removes the warning.
 - `test-paired-analysis.R`: invented measurement/covariate fixtures test paired selection, identical reference samples, percentile contrasts, and whole-CSF exclusions before transformation. Does not read configuration files.
 - `test-plot-limits.R`: independent 4%-padded Y limits with invented plot tables: visible points, X-window clipping, isolated/overlay bands, inference selection, unrelated cohort/outcome isolation, constant ranges, input immutability and batched components.
@@ -37,7 +37,7 @@ A full `just run` (synthetic) is the end-to-end check (see `synthetic/README.md`
 
 ## Reporting schedule benchmark (synthetic only)
 
-After inspecting `tests/benchmark-report-jobs.R`, `tests/testthat/helper-report-job-fixture.R` and the source files it copies (`R/plots.R`, `R/report.R`):
+After inspecting `tests/benchmark-report-jobs.R`, `tests/testthat/helper-report-job-fixture.R` and the source files it copies (`R/05-plots.R`, `R/06-report.R`):
 
 ```sh
 nix develop -c Rscript --vanilla tests/benchmark-report-jobs.R

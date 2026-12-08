@@ -21,6 +21,7 @@ See `README.md` for repository navigation and operational boundaries, `tests/REA
 Use the `r-analysis` skill for how R code and the pipeline are written: `data.table`, dynamic branching over spec tables with keys on every output, the stage layout of `pipeline/` and `R/`, no defensive code downstream of preparation, plots and Quarto reports. This project's own rules:
 
 - **One static layer, by cohort.** `pipeline/03-models.R` uses `tar_map()` once, over the three cohorts, because each cohort's models depend on a different dataset; inside it, models branch dynamically over spec rows. Do not statically branch over spec rows.
+- **`R/` is numbered like `pipeline/`.** A function goes in the file for the earliest stage that uses it, so a function never calls one from a later-numbered file, and a target in `pipeline/0N-*.R` calls only functions from `R/0M-*.R` with M <= N. The number is not load order: `R/` holds functions only.
 - **Preparation is the contract.** `shared_analysis_data` must match `prepared_schema` (`pipeline/02-prepare.R`); later stages assume it. A new prepared column is added to the schema in the same change.
 - **Inputs are the dictionary.** A new raw input column is added to `synthetic/dictionary.csv` in the same change.
 - **Changing labels or plot settings must not refit models.**

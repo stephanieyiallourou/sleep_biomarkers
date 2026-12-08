@@ -133,14 +133,14 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
 The moderation paper is part of the stage files, after the workbench migration
 (the original design put it in separate `moderation_*` files):
 
-- `R/prepare.R`: `derive_nocturnal_htn`, `prepare_moderation_data`.
-- `R/models.R`: `make_moderation_specs` (the existing spec builder crossed with
+- `R/02-prepare.R`: `derive_nocturnal_htn`, `prepare_moderation_data`.
+- `R/03-models.R`: `make_moderation_specs` (the existing spec builder crossed with
   `moderator_spec`) and `fit_moderation`.
-- `R/results.R`: `extract_moderation_results`, `predict_moderation_curves`,
+- `R/04-results.R`: `extract_moderation_results`, `predict_moderation_curves`,
   `extract_moderation_observations` and the result CSV writer.
-- `R/plots.R`: `make_moderation_plot_specs`, `build_moderation_plot`,
+- `R/05-plots.R`: `make_moderation_plot_specs`, `build_moderation_plot`,
   `compose_moderation_plot`.
-- `R/report.R`: the moderation payload writer.
+- `R/06-report.R`: the moderation payload writer.
 - `pipeline/`: thresholds, `moderator_spec` and the populations (02); model
   specs and fits, one static layer by cohort (03); results, predictions,
   observations, demographics and exports under `<output_root>/moderation/`

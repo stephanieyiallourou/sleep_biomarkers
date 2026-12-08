@@ -177,10 +177,6 @@ prepare_targets <- list(
   # Exploration: request individual targets to explore preparation without
   # fitting models.
   tar_target(
-    profile_config,
-    unique(model_outcome_spec[, .(analysis_profile)])
-  ),
-  tar_target(
     missingness_preparation_audit,
     summarise_missingness_preparation(
       main_data = raw_main_data,
@@ -199,16 +195,7 @@ prepare_targets <- list(
     )
   ),
   tar_target(
-    exploration_histogram_file,
-    save_histogram_page(
-      data = shared_analysis_data,
-      analysis_profile = profile_config$analysis_profile,
-      predictors = predictors,
-      model_outcome_spec = model_outcome_spec,
-      base_covariates = base_covariates,
-      output_root = output_root
-    ),
-    pattern = map(profile_config),
-    format = "file"
+    profile_config,
+    unique(model_outcome_spec[, .(analysis_profile)])
   )
 )

@@ -3,8 +3,8 @@
 # and timing files live in a fresh temporary directory and are removed afterward.
 library(targets)
 library(data.table)
-source("R/plots.R")
-source("R/report.R")
+source("R/05-plots.R")
+source("R/06-report.R")
 source("tests/testthat/helper-report-job-fixture.R")
 
 local({
@@ -17,7 +17,7 @@ local({
   })
   fixture <- make_synthetic_plot_inputs()
   saveRDS(fixture, file.path(tmp, "fixture.rds"))
-  for (file in c("R/plots.R", "R/report.R")) {
+  for (file in c("R/05-plots.R", "R/06-report.R")) {
     file.copy(file, file.path(tmp, basename(file)))
   }
   jobs <- with(
@@ -79,7 +79,7 @@ local({
     writeLines(
       c(
         'library(targets); library(data.table); library(crew); library(ggplot2)',
-        'tar_source(files = c("plots.R", "report.R"))',
+        'tar_source(files = c("05-plots.R", "06-report.R"))',
         'timed_export <- function(expr, root) { before <- proc.time(); files <- force(expr); delta <- proc.time() - before; timing <- file.path(root, paste0(targets::tar_name(), ".timing.csv")); fwrite(data.table(worker_cpu = sum(delta[1:2]), elapsed = unname(delta[3])), timing); c(files, timing) }',
         'tar_option_set(packages = c("data.table", "ggplot2"), controller = crew_controller_local(workers = 2), format = "rds", retrieval = "auto", memory = "auto")',
         paste0('list(', paste(c(input_targets, exports), collapse = ',\n'), ')')

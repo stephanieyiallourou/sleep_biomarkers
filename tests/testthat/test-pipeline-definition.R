@@ -95,3 +95,57 @@ test_that("each cohort's models depend on that cohort's data only", {
       upstream("moderation_model_model_specific")
   )
 })
+
+# R/ files are numbered like the pipeline stage that first uses their functions:
+# nothing may depend on a later stage, and a target may call only functions from
+# files numbered up to its own stage.
+test_that("R/ and pipeline/ numbering follows the dependency order", {
+  stage <- function(path) as.integer(sub("^([0-9]+)-.*", "\\1", basename(path)))
+  r_files <- list.files(
+    file.path(root, "R"),
+    pattern = "[.]R$",
+    full.names = TRUE
+  )
+  expect_true(all(grepl("^[0-9]{2}-", basename(r_files))))
+  home <- list()
+  env <- new.env()
+  for (file in r_files) {
+    file_env <- new.env()
+    sys.source(file, envir = file_env)
+    for (name in ls(file_env)) {
+      home[[name]] <- stage(file)
+      assign(name, get(name, file_env), env)
+    }
+  }
+  # Functions calling later-stage functions.
+  later <- vapply(
+    names(home),
+    function(name) {
+      used <- intersect(
+        codetools::findGlobals(get(name, env), merge = FALSE)$functions,
+        names(home)
+      )
+      sum(unlist(home[used]) > home[[name]])
+    },
+    numeric(1)
+  )
+  expect_identical(names(later[later > 0]), character())
+  # Targets calling functions from a later-numbered R file.
+  for (file in list.files(
+    file.path(root, "pipeline"),
+    pattern = "^0[1-6]-.*[.]R$",
+    full.names = TRUE
+  )) {
+    text <- paste(readLines(file), collapse = "\n")
+    called <- unique(unlist(regmatches(
+      text,
+      gregexpr("[A-Za-z_.][A-Za-z0-9_.]*(?=\\()", text, perl = TRUE)
+    )))
+    used <- intersect(called, names(home))
+    expect_identical(
+      used[unlist(home[used]) > stage(file)],
+      character(),
+      info = basename(file)
+    )
+  }
+})
