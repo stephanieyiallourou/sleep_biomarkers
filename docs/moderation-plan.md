@@ -79,6 +79,10 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
   - Binary moderators: within each subgroup, with the subgroup N.
   - Systolic BP: with the moderator set to its 25th, 50th and 75th percentiles
     in the model sample, averaged over the sample.
+- Counts follow the main paper: `n_source` (everyone supplied) =
+  `n_excluded_cohort` (dropped before the cohort dataset, including missing
+  blood pressure) + `n_excluded_missing` (dropped within it for missing model
+  variables) + `n_complete` (decided 2026-12-08).
 - No FDR correction or q-values. Every row reports model N, excluded counts and,
   where applicable, the subgroup N. If a fit fails, it errors rather than being
   skipped.

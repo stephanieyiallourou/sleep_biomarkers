@@ -95,6 +95,7 @@ model_targets <- list(
       fit_moderation(
         data = moderation_data,
         spec = moderation_spec,
+        n_source = nrow(shared_analysis_data),
         moderator_type = moderator_spec[
           moderator == moderation_spec$moderator,
           type

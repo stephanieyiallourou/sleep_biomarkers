@@ -248,6 +248,7 @@ make_moderation_specs <- function(model_spec, moderator_spec) {
 fit_moderation <- function(
   data,
   spec,
+  n_source,
   moderator_type,
   base_covariates,
   spline_covariates,
@@ -294,7 +295,12 @@ fit_moderation <- function(
     outcome = spec$outcome,
     moderator = moderator,
     moderator_type = moderator_type,
-    n_excluded_cohort = nrow(data) - nrow(sample),
+    # As in the main paper: everyone supplied = excluded before the cohort
+    # dataset (here including missing blood pressure) + excluded within it for
+    # missing model variables + fitted.
+    n_source = n_source,
+    n_excluded_cohort = n_source - nrow(data),
+    n_excluded_missing = nrow(data) - nrow(sample),
     n_complete = inputs$n_complete
   )
 }

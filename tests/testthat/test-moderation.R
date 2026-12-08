@@ -107,6 +107,7 @@ fit <- function(selected) {
   fit_moderation(
     moderation_data,
     moderation_specs[moderator == selected],
+    nrow(shared),
     moderator_spec[moderator == selected, type],
     base_covariates,
     c("age", "bmi", "psg_tst"),
@@ -134,6 +135,19 @@ test_that("a planted sleep x nocturnal hypertension effect is recovered", {
     wide[subgroup == "Yes", estimate] < wide[subgroup == "No", estimate],
     wide$interaction_p[[1]] < 0.01,
     sum(wide[subgroup != "overall", n_subgroup]) == htn$n_complete
+  )
+})
+
+test_that("counts add up from everyone supplied to the fitted model", {
+  results <- extract_moderation_results(htn, probs, probs)
+  expect_all(
+    results$n_source == nrow(shared),
+    results$n_excluded_cohort == nrow(shared) - nrow(moderation_data),
+    results$n_excluded_cohort > 0,
+    results$n_source ==
+      results$n_excluded_cohort +
+        results$n_excluded_missing +
+        results$n_complete
   )
 })
 

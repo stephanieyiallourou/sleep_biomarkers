@@ -492,8 +492,10 @@ extract_moderation_results <- function(model, contrast_probs, moderator_probs) {
         from_value = contrast$from_value,
         to_value = contrast$to_value,
         interaction_p = interaction_p[[inference]],
-        n_complete = model$n_complete,
-        n_excluded_cohort = model$n_excluded_cohort
+        n_source = model$n_source,
+        n_excluded_cohort = model$n_excluded_cohort,
+        n_excluded_missing = model$n_excluded_missing,
+        n_complete = model$n_complete
       )]
       rows[[length(rows) + 1L]] <- result
     }
