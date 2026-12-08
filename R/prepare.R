@@ -179,6 +179,9 @@ summarise_variable_missingness <- function(
 
 # "Yes" if either night-time reading meets its threshold, even when the other
 # is missing; "No" only when both are present and below; otherwise missing.
+# prepare_moderation_data() then keeps only participants with every moderator,
+# including the systolic reading itself, so a missing systolic is excluded there
+# (docs/moderation-plan.md).
 derive_nocturnal_htn <- function(systolic, diastolic, thresholds) {
   high <- (systolic >= thresholds$systolic) %in%
     TRUE |

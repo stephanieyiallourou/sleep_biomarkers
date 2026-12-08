@@ -33,6 +33,13 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
   threshold, even if the other is missing. It is "No" only if both readings are
   present and below threshold. Otherwise it is missing. Thresholds are explicit
   targets.
+- Population consequence (decided 2026-12-08): the continuous moderator is
+  the systolic reading itself, so a participant missing systolic is outside the
+  ABPM population even when a diastolic reading of at least 70 would make
+  `nocturnal_htn` "Yes". All moderators are analysed on the same participants,
+  so demographics, the complete-case cohort and comparisons across moderators
+  share one population. On the real data no participant is in that situation
+  (checked by the user), so the rule excludes nobody it would otherwise keep.
 - Binary moderators are factors with "No" as the first (reference) level.
   Reference coding does not affect subgroup effects or the joint test. It only
   affects ordering, colours and raw coefficients.
