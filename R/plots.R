@@ -1,9 +1,3 @@
-# Y-axis titles break onto two lines so long labels stay clear of the panel
-# letters. Result tables keep the full label.
-wrap_axis_label <- function(label, width = 22) {
-  paste(strwrap(label, width), collapse = "\n")
-}
-
 make_report_render_settings <- function(mode, settings) {
   mode <- match.arg(mode, c("publication", "exploration"))
   settings$mode <- mode
@@ -256,17 +250,7 @@ report_plot_device <- function(path, dpi) {
     return(grDevices::cairo_pdf)
   }
   if (endsWith(path, ".webp")) {
-    return(function(filename, width, height, ...) {
-      ragg::agg_webp(
-        filename,
-        width = width,
-        height = height,
-        units = "in",
-        res = dpi,
-        lossy = TRUE,
-        quality = 80
-      )
-    })
+    return(webp_device(dpi))
   }
   "png"
 }

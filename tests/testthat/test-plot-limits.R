@@ -1,4 +1,5 @@
 # Data-free: invented plot tables and explicitly selected source helpers only.
+# wrap_axis_label() is the workbench's; this checks the labels this project uses.
 test_that("long y-axis labels wrap and short ones are untouched", {
   expect_identical(wrap_axis_label("N3%"), "N3%")
   expect_identical(

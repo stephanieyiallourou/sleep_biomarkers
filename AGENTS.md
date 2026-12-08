@@ -24,6 +24,7 @@ Use the `r-analysis` skill for how R code and the pipeline are written: `data.ta
 - **Preparation is the contract.** `shared_analysis_data` must match `prepared_schema` (`pipeline/02-prepare.R`); later stages assume it. A new prepared column is added to the schema in the same change.
 - **Inputs are the dictionary.** A new raw input column is added to `synthetic/dictionary.csv` in the same change.
 - **Changing labels or plot settings must not refit models.**
+- **Load stage.** Exclusion rows naming columns outside the dictionary are dropped at load (`drop_unread_exclusions()`); the real file lists such columns.
 - **Report explorer.** The JavaScript explorer under `report/` stays in this project until a second project needs it.
 
 ## Scientific behaviour
