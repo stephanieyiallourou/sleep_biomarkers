@@ -36,15 +36,18 @@ make_batch_data <- function(main_data, n_dbs = 5L) {
 }
 
 # Invented exclusions in the agreed CSV format; IDs are synthetic row numbers.
+# `unused_measure` stands for the real file's many columns the pipeline never
+# reads: the exclusions file may list them, and the load stage must drop them.
 make_variable_exclusions <- function() {
   data.table(
     variable = c(
       "hip_total",
       "wmh_global",
       "nfl_mean_conc_csf",
-      "BP24h_asleep_sys_mean"
+      "BP24h_asleep_sys_mean",
+      "unused_measure"
     ),
-    excluded_subject_ids = c("3;17", "3", "", "8")
+    excluded_subject_ids = c("3;17", "3", "", "8", "5;9")
   )
 }
 

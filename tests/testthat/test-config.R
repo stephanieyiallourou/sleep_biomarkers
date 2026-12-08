@@ -96,3 +96,33 @@ test_that("malformed exclusion IDs are rejected with the variable and CSV row", 
     )
   }
 })
+
+test_that("exclusions of columns the pipeline never reads are dropped at load", {
+  exclusions <- data.table(
+    variable = c("hip_total", "unused_measure", "BP24h_asleep_sys_dip_percent"),
+    excluded_subject_ids = list(3, c(5, 9), 34)
+  )
+  kept <- drop_unread_exclusions(exclusions, dictionary)
+  expect_identical(kept$variable, "hip_total")
+
+  # Without the drop, preparing the data would create an all-missing column that
+  # the prepared-data schema rejects, which is what real inputs hit.
+  tables <- generate_synthetic_tables(dictionary, blocks, synthetic_effects())
+  categorical <- c(
+    "sex",
+    "batch",
+    "diabetes_meds",
+    "depression_meds",
+    "hypertensive_meds",
+    "APOE_e4_carrier"
+  )
+  prepared <- prepare_shared_data(
+    tables$main,
+    tables$batch,
+    kept,
+    categorical,
+    59
+  )
+  expect_false("unused_measure" %in% names(prepared))
+  expect_true(all(is.na(prepared[subject_id == 3, hip_total])))
+})

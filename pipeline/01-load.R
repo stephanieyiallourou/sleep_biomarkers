@@ -27,7 +27,10 @@ load_targets <- list(
   ),
   tar_target(
     variable_exclusion_spec,
-    read_variable_exclusion_spec(variable_exclusion_file)
+    drop_unread_exclusions(
+      read_variable_exclusion_spec(variable_exclusion_file),
+      dictionary
+    )
   ),
 
   # Outcome labels, plot limits, and FDR families

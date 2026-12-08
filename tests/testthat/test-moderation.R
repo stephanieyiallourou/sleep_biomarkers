@@ -73,7 +73,10 @@ exclusions_path <- write_table(
 shared <- prepare_shared_data(
   main_data = tables$main,
   batch_data = tables$batch,
-  variable_exclusion_spec = read_variable_exclusion_spec(exclusions_path),
+  variable_exclusion_spec = drop_unread_exclusions(
+    read_variable_exclusion_spec(exclusions_path),
+    dictionary
+  ),
   categorical_covariates = c(
     "sex",
     "batch",

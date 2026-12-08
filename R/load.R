@@ -57,3 +57,11 @@ read_variable_exclusion_spec <- function(path) {
   ]
   exclusions[]
 }
+
+# The exclusions file may list measurements the pipeline never reads, such as
+# other columns of the full input. Excluding a column the pipeline does not
+# load has no effect on any result, so those rows are dropped here, against the
+# dictionary, rather than creating empty columns downstream.
+drop_unread_exclusions <- function(exclusions, dictionary) {
+  exclusions[variable %in% dictionary[file == "main", column]]
+}
