@@ -5,7 +5,7 @@ run:
 
 # Real run: reads input paths from .env (see .env.sample). Human operator only.
 run-real:
-    TAR_PROJECT=real Rscript -e 'targets::tar_make()'
+    TAR_PROJECT=real nix develop -c Rscript -e 'targets::tar_make()'
 
 test:
     Rscript -e 'testthat::test_dir("tests/testthat", stop_on_failure = TRUE)'
