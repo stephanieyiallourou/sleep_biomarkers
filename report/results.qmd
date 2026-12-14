@@ -4,6 +4,7 @@ format:
   html:
     embed-resources: true
     toc: false
+    page-layout: full
     css: report.css
     include-after-body: controls.html
 execute:
