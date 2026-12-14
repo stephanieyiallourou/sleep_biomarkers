@@ -500,12 +500,12 @@ build_moderation_plot <- function(
   palette <- if (binary) {
     c(No = "#0072B2", Yes = "#D55E00")
   } else {
-    c(p25 = "#56B4E9", p50 = "#0072B2", p75 = "#D55E00")
+    c(p10 = "#56B4E9", p90 = "#D55E00")
   }
   group_labels <- if (binary) {
     c(No = "No", Yes = "Yes")
   } else {
-    c(p25 = "25th percentile", p50 = "50th percentile", p75 = "75th percentile")
+    c(p10 = "10th percentile", p90 = "90th percentile")
   }
   plots <- lapply(spec$outcomes[[1]], function(selected_outcome) {
     outcome_curves <- curves[outcome == selected_outcome]

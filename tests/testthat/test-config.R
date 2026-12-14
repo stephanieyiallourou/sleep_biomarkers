@@ -99,7 +99,7 @@ test_that("malformed exclusion IDs are rejected with the variable and CSV row", 
 
 test_that("exclusions of columns the pipeline never reads are dropped at load", {
   exclusions <- data.table(
-    variable = c("hip_total", "unused_measure", "BP24h_asleep_sys_dip_percent"),
+    variable = c("hip_total", "unused_measure", "BP24h_unread_example"),
     excluded_subject_ids = list(3, c(5, 9), 34)
   )
   kept <- drop_unread_exclusions(exclusions, dictionary)

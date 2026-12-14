@@ -4,8 +4,16 @@
 # .env or study data.
 thresholds <- list(systolic = 120, diastolic = 70)
 moderator_spec <- data.table(
-  moderator = c("nocturnal_htn", "BP24h_dipper", "BP24h_asleep_sys_mean"),
-  label = c("Nocturnal hypertension", "BP dipping", "Night-time systolic BP"),
+  moderator = c(
+    "nocturnal_htn",
+    "BP24h_dipper",
+    "BP24h_asleep_sys_dip_percent"
+  ),
+  label = c(
+    "Nocturnal hypertension",
+    "BP dipping",
+    "Night-time systolic BP dip"
+  ),
   type = c("binary", "binary", "continuous")
 )
 base_covariates <- c(
@@ -19,6 +27,7 @@ base_covariates <- c(
   "APOE_e4_carrier"
 )
 probs <- c(.25, .5, .75)
+moderator_probs <- c(.10, .90)
 
 test_that("nocturnal hypertension is Yes if either reading meets its threshold", {
   systolic <- c(119, 120, 119, 119, NA, NA, 130, 110, NA)
@@ -152,12 +161,12 @@ test_that("counts add up from everyone supplied to the fitted model", {
 })
 
 test_that("moderators without a planted effect still fit and report every row", {
-  for (selected in c("BP24h_dipper", "BP24h_asleep_sys_mean")) {
-    results <- extract_moderation_results(fit(selected), probs, probs)
+  for (selected in c("BP24h_dipper", "BP24h_asleep_sys_dip_percent")) {
+    results <- extract_moderation_results(fit(selected), probs, moderator_probs)
     expected <- if (selected == "BP24h_dipper") {
       c("overall", "No", "Yes")
     } else {
-      c("overall", "p25", "p50", "p75")
+      c("overall", "p10", "p90")
     }
     expect_all(
       setequal(results$subgroup, expected),
@@ -168,10 +177,13 @@ test_that("moderators without a planted effect still fit and report every row", 
 })
 
 test_that("the continuous moderator's percentile values come from the model sample", {
-  continuous <- fit("BP24h_asleep_sys_mean")
+  continuous <- fit("BP24h_asleep_sys_dip_percent")
   expect_equal(
-    moderator_levels(continuous, probs)$moderator_value,
-    unname(quantile(continuous$model_data$BP24h_asleep_sys_mean, probs))
+    moderator_levels(continuous, moderator_probs)$moderator_value,
+    unname(quantile(
+      continuous$model_data$BP24h_asleep_sys_dip_percent,
+      moderator_probs
+    ))
   )
 })
 

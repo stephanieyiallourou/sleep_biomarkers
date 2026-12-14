@@ -74,6 +74,7 @@ prepare_targets <- list(
           "eTIV",
           "BP24h_asleep_sys_mean",
           "BP24h_asleep_dia_mean",
+          "BP24h_asleep_sys_dip_percent",
           "log_ptau217_mean_conc_plasma",
           "log_ptau217_mean_conc_csf",
           "wmh_log"
@@ -144,16 +145,20 @@ prepare_targets <- list(
   tar_target(
     moderator_spec,
     data.table(
-      moderator = c("nocturnal_htn", "BP24h_dipper", "BP24h_asleep_sys_mean"),
+      moderator = c(
+        "nocturnal_htn",
+        "BP24h_dipper",
+        "BP24h_asleep_sys_dip_percent"
+      ),
       label = c(
         "Nocturnal hypertension",
         "BP dipping",
-        "Night-time systolic BP (mmHg)"
+        "Night-time systolic BP dip (%)"
       ),
       type = c("binary", "binary", "continuous")
     )
   ),
-  tar_target(moderator_probs, c(0.25, 0.50, 0.75)),
+  tar_target(moderator_probs, c(0.10, 0.90)),
   tar_target(
     moderation_analysis_data,
     prepare_moderation_data(

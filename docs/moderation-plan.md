@@ -26,7 +26,7 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
 |---|---|---|---|
 | Nocturnal hypertension | `nocturnal_htn` (derived) | Binary Yes/No | Nocturnal hypertension |
 | BP dipping | `BP24h_dipper` (existing) | Binary Yes/No | BP dipping |
-| Night-time systolic BP | `BP24h_asleep_sys_mean` | Continuous, linear | Night-time systolic BP (mmHg) |
+| Night-time systolic BP dip | `BP24h_asleep_sys_dip_percent` | Continuous, linear | Night-time systolic BP dip (%) |
 
 - `nocturnal_htn` is "Yes" if `BP24h_asleep_sys_mean >= 120` or
   `BP24h_asleep_dia_mean >= 70`. It is "Yes" if either reading meets its
@@ -77,7 +77,7 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
     moderator value. Label it "Averaged over moderator" and show it in tables
     only, not in plots.
   - Binary moderators: within each subgroup, with the subgroup N.
-  - Systolic BP: with the moderator set to its 25th, 50th and 75th percentiles
+  - Systolic BP dip %: with the moderator set to its 10th and 90th percentiles
     in the model sample, averaged over the sample.
 - Counts follow the main paper: `n_source` (everyone supplied) =
   `n_excluded_cohort` (dropped before the cohort dataset, including missing
@@ -124,7 +124,7 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
 - A new table for this paper, not stratified by moderator. It covers the ABPM
   analysis population, the moderation common complete-case cohort and each
   measurement-available paired cohort.
-- It uses the existing demographic variables, plus `BP24h_asleep_sys_mean`,
+- It uses the existing demographic variables, plus `BP24h_asleep_sys_mean`, `BP24h_asleep_sys_dip_percent`,
   `BP24h_asleep_dia_mean` (continuous), `BP24h_dipper` and `nocturnal_htn`
   (categorical). Summaries follow the existing format.
 

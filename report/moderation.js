@@ -9,10 +9,10 @@
     tst_sensitivity: "TST adjustment", ahi_sensitivity: "AHI adjustment", waso_sensitivity: "WASO adjustment",
     standard: "Conventional", hc3: "HC3",
     p25_to_p75: "25th → 75th", p25_to_p50: "25th → 50th", p50_to_p75: "50th → 75th", all: "All contrasts",
-    overall: "Averaged over moderator", p25: "Moderator 25th percentile", p50: "Moderator 50th percentile",
-    p75: "Moderator 75th percentile"
+    overall: "Averaged over moderator", p10: "Moderator 10th percentile",
+    p90: "Moderator 90th percentile"
   };
-  const subgroupOrder = ["overall", "No", "Yes", "p25", "p50", "p75"];
+  const subgroupOrder = ["overall", "No", "Yes", "p10", "p90"];
   // Rows for one plot view: its moderator, cohort, profile, predictor, inference and outcomes.
   function filterView(rows, view) {
     const outcomes = asArray(view.outcomes);

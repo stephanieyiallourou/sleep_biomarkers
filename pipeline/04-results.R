@@ -255,17 +255,25 @@ result_targets <- list(
         variable = c(
           "BP24h_asleep_sys_mean",
           "BP24h_asleep_dia_mean",
+          "BP24h_asleep_sys_dip_percent",
           "BP24h_dipper",
           "nocturnal_htn"
         ),
         label = c(
           "Night-time systolic BP (mmHg)",
           "Night-time diastolic BP (mmHg)",
+          "Night-time systolic BP dip (%)",
           "BP dipping",
           "Nocturnal hypertension"
         ),
         section = "Blood pressure",
-        type = c("continuous", "continuous", "categorical", "categorical")
+        type = c(
+          "continuous",
+          "continuous",
+          "continuous",
+          "categorical",
+          "categorical"
+        )
       )
     )
   ),
