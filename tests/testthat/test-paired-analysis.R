@@ -62,6 +62,10 @@ test_that("paired samples, matched references, contrasts and the whole-CSF exclu
     subject_id = 1:4,
     ptau217_mean_conc_plasma = 1:4,
     ptau217_mean_conc_csf = 2:5,
+    gfap_mean_conc_plasma = 3:6,
+    gfap_mean_conc_csf = 4:7,
+    nfl_mean_conc_plasma = 5:8,
+    nfl_mean_conc_csf = 6:9,
     ab4240ratio_csf = rep(.1, 4),
     ab4240ratio_plasma = rep(.2, 4),
     wmh_global = 1:4,
@@ -83,6 +87,10 @@ test_that("paired samples, matched references, contrasts and the whole-CSF exclu
   expect_all(
     is.na(prepared[subject_id == 2, ab4240ratio_csf]),
     is.na(prepared[subject_id == 2, log_ptau217_mean_conc_csf]),
+    is.na(prepared[subject_id == 2, log_gfap_mean_conc_csf]),
+    is.na(prepared[subject_id == 2, log_nfl_mean_conc_csf]),
+    prepared[subject_id == 2, log_gfap_mean_conc_plasma] == log(4),
+    prepared[subject_id == 2, log_nfl_mean_conc_plasma] == log(6),
     prepared[subject_id == 2, ab4240ratio_plasma] == .2,
     !"ab_ratio_plasma" %in% names(prepared),
     !anyNA(main)

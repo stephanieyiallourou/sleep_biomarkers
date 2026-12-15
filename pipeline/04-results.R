@@ -177,7 +177,9 @@ result_targets <- list(
     primary_cohort_count_comparison,
     {
       counts <- unique(main_effect_results[
-        analysis_profile %in% c("biomarker", "mri") & cohort != "paired",
+        analysis_profile %in%
+          c("biomarker", "mri") &
+          cohort %in% c("model_specific", "standard_complete"),
         .(analysis_profile, predictor, outcome, cohort, n_complete)
       ])
       comparison <- dcast(
@@ -282,7 +284,7 @@ result_targets <- list(
     make_demographic_tables(
       moderation_analysis_data,
       moderation_complete_case_data,
-      biomarker_pairs,
+      moderation_biomarker_pairs,
       moderation_demographic_spec
     )
   ),

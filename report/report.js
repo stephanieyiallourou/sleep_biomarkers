@@ -6,7 +6,7 @@
   const adjustment = profile => ["biomarker", "mri"].includes(profile) ? "primary" : profile;
   const labels = {
     model_specific: "Model-specific complete cases", standard_complete: "Common complete-case cohort",
-    paired: "Biomarker-paired", primary: "Primary adjustment", tst_sensitivity: "TST sensitivity",
+    paired: "Biomarker-paired", plasma_cv: "Plasma CV < 0.2 (duplicates)", primary: "Primary adjustment", tst_sensitivity: "TST sensitivity",
     ahi_sensitivity: "AHI sensitivity", waso_sensitivity: "WASO sensitivity",
     standard: "Conventional", hc3: "HC3", isolated: "Sensitivity only", overlay: "Compare with primary",
     p25_to_p75: "25th → 75th", p25_to_p50: "25th → 50th", p50_to_p75: "50th → 75th", all: "All contrasts"

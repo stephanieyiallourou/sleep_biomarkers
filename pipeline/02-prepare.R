@@ -62,6 +62,11 @@ prepare_targets <- list(
           "gfap_mean_conc_plasma",
           "nfl_mean_conc_plasma",
           "ab4240ratio_plasma",
+          "ptau217_cv_plasma",
+          "gfap_cv_plasma",
+          "nfl_cv_plasma",
+          "ab40_cv_plasma",
+          "ab42_cv_plasma",
           "ptau217_mean_conc_csf",
           "gfap_mean_conc_csf",
           "nfl_mean_conc_csf",
@@ -77,6 +82,10 @@ prepare_targets <- list(
           "BP24h_asleep_sys_dip_percent",
           "log_ptau217_mean_conc_plasma",
           "log_ptau217_mean_conc_csf",
+          "log_gfap_mean_conc_plasma",
+          "log_gfap_mean_conc_csf",
+          "log_nfl_mean_conc_plasma",
+          "log_nfl_mean_conc_csf",
           "wmh_log"
         ),
         type = "numeric",
@@ -136,6 +145,19 @@ prepare_targets <- list(
     )
   ),
 
+  # Duplicate-measurement QC sensitivity (plasma outcomes only): CVs are
+  # fractions, and singlicates have no CV.
+  tar_target(plasma_cv_cutoff, 0.2),
+  tar_target(plasma_cv_spec, make_plasma_cv_spec()),
+  tar_target(
+    plasma_cv_data,
+    prepare_plasma_cv_data(
+      shared_analysis_data,
+      plasma_cv_spec,
+      plasma_cv_cutoff
+    )
+  ),
+
   # Moderation (docs/moderation-plan.md): the ABPM population and its own
   # common complete-case cohort.
   tar_target(
@@ -176,6 +198,15 @@ prepare_targets <- list(
       ],
       predictors = predictors,
       base_covariates = base_covariates
+    )
+  ),
+
+  tar_target(
+    moderation_plasma_cv_data,
+    prepare_plasma_cv_data(
+      moderation_analysis_data,
+      plasma_cv_spec,
+      plasma_cv_cutoff
     )
   ),
 

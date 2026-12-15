@@ -3,16 +3,23 @@
 # so a change to one cohort's preparation refits only its own models. Inside
 # each block, models branch dynamically over spec rows.
 cohort_values <- data.table(
-  chosen_cohort = c("model_specific", "paired", "standard_complete"),
+  chosen_cohort = c(
+    "model_specific",
+    "paired",
+    "standard_complete",
+    "plasma_cv"
+  ),
   main_data = rlang::syms(c(
     "shared_analysis_data",
     "shared_analysis_data",
-    "standard_complete_case_data"
+    "standard_complete_case_data",
+    "plasma_cv_data"
   )),
   moderation_data = rlang::syms(c(
     "moderation_analysis_data",
     "moderation_analysis_data",
-    "moderation_complete_case_data"
+    "moderation_complete_case_data",
+    "moderation_plasma_cv_data"
   ))
 )
 
@@ -30,6 +37,7 @@ model_targets <- list(
         "biomarker",
         "mri",
         "biomarker",
+        "biomarker",
         "tst_sensitivity",
         "ahi_sensitivity",
         "waso_sensitivity"
@@ -42,6 +50,7 @@ model_targets <- list(
         "model_specific",
         "standard_complete",
         "standard_complete",
+        "plasma_cv",
         "paired",
         "paired",
         "paired",
@@ -50,6 +59,11 @@ model_targets <- list(
     )
   ),
   tar_target(biomarker_pairs, make_biomarker_pairs()),
+  tar_target(moderation_outcome_map, make_moderation_outcome_map()),
+  tar_target(
+    moderation_biomarker_pairs,
+    make_moderation_pairs(biomarker_pairs, moderation_outcome_map)
+  ),
   tar_target(spline_covariates, c("age", "bmi", "psg_tst")),
   tar_target(
     rcs_knot_probs,
@@ -67,7 +81,7 @@ model_targets <- list(
   ),
   tar_target(
     moderation_model_spec,
-    make_moderation_specs(model_spec, moderator_spec)
+    make_moderation_specs(model_spec, moderator_spec, moderation_outcome_map)
   ),
   tar_map(
     values = cohort_values,

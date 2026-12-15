@@ -62,7 +62,7 @@ plot_targets <- list(
     make_moderation_plot_specs(
       moderation_prediction,
       outcome_settings,
-      biomarker_pairs
+      moderation_biomarker_pairs
     )
   ),
   tar_target(

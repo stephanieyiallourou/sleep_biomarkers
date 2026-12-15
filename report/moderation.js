@@ -5,7 +5,7 @@
   const { unique, asArray, format, ci } = common;
   const labels = {
     model_specific: "Model-specific complete cases", standard_complete: "Common complete-case cohort",
-    paired: "Biomarker-paired", biomarker: "Primary (fluid)", mri: "Primary (MRI)",
+    paired: "Biomarker-paired", plasma_cv: "Plasma CV < 0.2 (duplicates)", biomarker: "Primary (fluid)", mri: "Primary (MRI)",
     tst_sensitivity: "TST adjustment", ahi_sensitivity: "AHI adjustment", waso_sensitivity: "WASO adjustment",
     standard: "Conventional", hc3: "HC3",
     p25_to_p75: "25th → 75th", p25_to_p50: "25th → 50th", p50_to_p75: "50th → 75th", all: "All contrasts",

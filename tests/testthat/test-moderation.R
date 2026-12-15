@@ -59,6 +59,108 @@ test_that("moderator specs repeat every existing row once per moderator", {
   )
 })
 
+test_that("the plasma CV cohort keeps an outcome only with a CV below the cutoff", {
+  # CVs are fractions; singlicates have none (NA). Invented fixture rows:
+  # 1 passes everything; 2 has CV exactly at the cutoff; 3 is a singlicate;
+  # 4 fails only the Abeta42 CV; 5 has an outcome already missing.
+  data <- data.table(
+    subject_id = 1:5,
+    log_ptau217_mean_conc_plasma = c(1, 2, 3, 4, NA),
+    gfap_mean_conc_plasma = c(1, 2, 3, 4, 5),
+    log_gfap_mean_conc_plasma = log(c(1, 2, 3, 4, 5)),
+    nfl_mean_conc_plasma = c(1, 2, 3, 4, 5),
+    log_nfl_mean_conc_plasma = log(c(1, 2, 3, 4, 5)),
+    ab4240ratio_plasma = c(.1, .1, .1, .1, .1),
+    ptau217_cv_plasma = c(.05, .2, NA, .05, .05),
+    gfap_cv_plasma = c(.05, .05, NA, .3, .05),
+    nfl_cv_plasma = c(.19, .05, .05, .05, .05),
+    ab40_cv_plasma = c(.05, .05, .05, .05, .05),
+    ab42_cv_plasma = c(.05, .05, .05, .25, .05)
+  )
+  before <- copy(data)
+  kept <- prepare_plasma_cv_data(data, make_plasma_cv_spec(), 0.2)
+  expect_all(
+    # Strictly below: a CV of exactly 0.2 and a missing CV are both dropped.
+    identical(
+      !is.na(kept$log_ptau217_mean_conc_plasma),
+      c(TRUE, FALSE, FALSE, TRUE, FALSE)
+    ),
+    # Raw and log versions of one analyte follow the same CV.
+    identical(
+      !is.na(kept$gfap_mean_conc_plasma),
+      c(TRUE, TRUE, FALSE, FALSE, TRUE)
+    ),
+    identical(
+      !is.na(kept$log_gfap_mean_conc_plasma),
+      !is.na(kept$gfap_mean_conc_plasma)
+    ),
+    identical(
+      !is.na(kept$nfl_mean_conc_plasma),
+      c(TRUE, TRUE, TRUE, TRUE, TRUE)
+    ),
+    identical(
+      !is.na(kept$log_nfl_mean_conc_plasma),
+      !is.na(kept$nfl_mean_conc_plasma)
+    ),
+    # The ratio needs both Abeta CVs.
+    identical(
+      !is.na(kept$ab4240ratio_plasma),
+      c(TRUE, TRUE, TRUE, FALSE, TRUE)
+    ),
+    # One outcome's CV never removes another outcome, nor any row.
+    nrow(kept) == nrow(data),
+    identical(data, before)
+  )
+})
+
+test_that("moderation specs rename GFAP and NfL to their log versions", {
+  outcome_map <- make_moderation_outcome_map()
+  spec <- data.table(
+    analysis_profile = "biomarker",
+    cohort = "paired",
+    outcome = c("gfap_mean_conc_plasma", "log_ptau217_mean_conc_csf"),
+    predictor = "x",
+    extra_covariates = list(character()),
+    reference_profile = "biomarker",
+    reference_covariates = list(character()),
+    sample_variables = list(
+      c("gfap_mean_conc_plasma", "gfap_mean_conc_csf", "age"),
+      c("log_ptau217_mean_conc_plasma", "log_ptau217_mean_conc_csf", "age")
+    )
+  )
+  crossed <- make_moderation_specs(spec, moderator_spec, outcome_map)
+  first <- crossed[outcome == "log_gfap_mean_conc_plasma"]
+  pairs <- make_moderation_pairs(make_biomarker_pairs(), outcome_map)
+  expect_all(
+    nrow(first) == nrow(moderator_spec),
+    identical(
+      first$sample_variables[[1]],
+      c("log_gfap_mean_conc_plasma", "log_gfap_mean_conc_csf", "age")
+    ),
+    # Outcomes outside the map, and the unmapped spec, are unchanged.
+    "log_ptau217_mean_conc_csf" %in% crossed$outcome,
+    identical(spec$outcome[[1]], "gfap_mean_conc_plasma"),
+    identical(
+      pairs$plasma,
+      c(
+        "log_ptau217_mean_conc_plasma",
+        "log_gfap_mean_conc_plasma",
+        "log_nfl_mean_conc_plasma",
+        "ab4240ratio_plasma"
+      )
+    ),
+    identical(
+      pairs$csf,
+      c(
+        "log_ptau217_mean_conc_csf",
+        "log_gfap_mean_conc_csf",
+        "log_nfl_mean_conc_csf",
+        "ab4240ratio_csf"
+      )
+    )
+  )
+})
+
 # Planted effect, written on the modelled (log) scale of plasma pTau-217:
 # N3% lowers it only with nocturnal hypertension. The effect is large so that
 # a 241-participant run detects it reliably. Set the 0.6 to 0 once to confirm
@@ -124,6 +226,49 @@ fit <- function(selected) {
   )
 }
 htn <- fit("nocturnal_htn")
+
+test_that("shared data carries log GFAP and NfL beside the raw columns", {
+  logged <- c(
+    "log_gfap_mean_conc_plasma",
+    "log_gfap_mean_conc_csf",
+    "log_nfl_mean_conc_plasma",
+    "log_nfl_mean_conc_csf"
+  )
+  raw <- sub("^log_", "", logged)
+  expect_all(
+    all(c(logged, raw) %in% names(shared)),
+    isTRUE(all.equal(
+      shared$log_gfap_mean_conc_plasma,
+      log(shared$gfap_mean_conc_plasma)
+    )),
+    isTRUE(all.equal(
+      shared$log_nfl_mean_conc_csf,
+      log(shared$nfl_mean_conc_csf)
+    ))
+  )
+})
+
+test_that("the plasma CV cohort plans only plasma outcomes, biomarker profile", {
+  plan <- data.table(
+    analysis_profile = c("biomarker", "biomarker"),
+    cohort = c("model_specific", "plasma_cv")
+  )
+  specs <- make_analysis_specs(
+    outcomes[analysis_profile == "biomarker"],
+    plan,
+    "psg_n3_per",
+    make_biomarker_pairs(),
+    base_covariates
+  )
+  cv <- specs[cohort == "plasma_cv"]
+  expect_all(
+    nrow(cv) > 0L,
+    all(grepl("_plasma$", cv$outcome)),
+    identical(unique(cv$analysis_profile), "biomarker"),
+    # The other cohort keeps its CSF outcomes.
+    any(grepl("_csf$", specs[cohort == "model_specific", outcome]))
+  )
+})
 
 test_that("the ABPM population has every moderator", {
   expect_all(

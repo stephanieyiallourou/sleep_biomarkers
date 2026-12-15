@@ -87,6 +87,19 @@ test_that("each cohort's models depend on that cohort's data only", {
     "standard_complete_case_data" %in% upstream("main_effect_model_paired")
   )
   expect_true(
+    "plasma_cv_data" %in% upstream("main_effect_model_plasma_cv")
+  )
+  expect_false(
+    "plasma_cv_data" %in% upstream("main_effect_model_model_specific")
+  )
+  expect_true(
+    "moderation_plasma_cv_data" %in% upstream("moderation_model_plasma_cv")
+  )
+  expect_false(
+    "moderation_plasma_cv_data" %in%
+      upstream("moderation_model_model_specific")
+  )
+  expect_true(
     "moderation_complete_case_data" %in%
       upstream("moderation_model_standard_complete")
   )

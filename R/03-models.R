@@ -33,6 +33,8 @@ make_analysis_specs <- function(
   primary <- outcomes[analysis_profile %in% c("biomarker", "mri")]
   paired_outcomes <- c(pairs$plasma, pairs$csf)
   planned <- planned[cohort != "paired" | outcome %in% paired_outcomes]
+  # The CV sensitivity covers the plasma measurements only.
+  planned <- planned[cohort != "plasma_cv" | grepl("_plasma$", outcome)]
   specs <- list()
   for (i in seq_len(nrow(planned))) {
     row <- copy(planned[i])
@@ -235,9 +237,44 @@ fit_planned_model <- function(
   model
 }
 
-# Every existing profile × cohort × predictor row, once per moderator.
-make_moderation_specs <- function(model_spec, moderator_spec) {
+# The moderation analyses model GFAP and NfL on the log scale; the main
+# analyses keep them raw. Names are raw = log.
+make_moderation_outcome_map <- function() {
+  c(
+    gfap_mean_conc_plasma = "log_gfap_mean_conc_plasma",
+    gfap_mean_conc_csf = "log_gfap_mean_conc_csf",
+    nfl_mean_conc_plasma = "log_nfl_mean_conc_plasma",
+    nfl_mean_conc_csf = "log_nfl_mean_conc_csf"
+  )
+}
+
+# Replace the names in `x` found in `outcome_map`; others are unchanged.
+map_outcome_names <- function(x, outcome_map) {
+  mapped <- unname(outcome_map[x])
+  fifelse(is.na(mapped), x, mapped)
+}
+
+make_moderation_pairs <- function(pairs, outcome_map) {
+  mapped <- copy(pairs)
+  mapped[, `:=`(
+    plasma = map_outcome_names(plasma, outcome_map),
+    csf = map_outcome_names(csf, outcome_map)
+  )]
+  mapped[]
+}
+
+# Every existing profile × cohort × predictor row, once per moderator, with
+# outcomes renamed through `outcome_map` (also inside the sample variables).
+make_moderation_specs <- function(
+  model_spec,
+  moderator_spec,
+  outcome_map = character()
+) {
   specs <- model_spec[, !c("reference_profile", "reference_covariates")]
+  specs[, outcome := map_outcome_names(outcome, outcome_map)]
+  specs[,
+    sample_variables := lapply(sample_variables, map_outcome_names, outcome_map)
+  ]
   crossed <- specs[
     rep(seq_len(.N), each = nrow(moderator_spec))
   ]

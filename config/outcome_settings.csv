@@ -12,3 +12,7 @@ fw_global,Mean WM Free Water (volume fraction),Free Water,0.04,0.08,mri,mri
 bbbkw_global,Mean BBB Water Exchange rate (min^-1),BBB kW,80,160,mri,mri
 ab4240ratio_csf,CSF AB42/40,AB42/40,5,5,csf,fluid
 ab4240ratio_plasma,CSF AB42/40,AB42/40,5,5,plasma,fluid
+log_gfap_mean_conc_plasma,"GFAP (log, pg/mL)",GFAP,3.9,4.8,plasma,fluid
+log_gfap_mean_conc_csf,CSF GFAP (log),GFAP,9,10.1,csf,fluid
+log_nfl_mean_conc_plasma,"NfL (log, pg/mL)",NfL,2.5,3.1,plasma,fluid
+log_nfl_mean_conc_csf,CSF NfL (log),NfL,6.6,7.8,csf,fluid

@@ -44,6 +44,12 @@ prepare_shared_data <- function(
   ]
   data[, log_ptau217_mean_conc_plasma := log(ptau217_mean_conc_plasma)]
   data[, log_ptau217_mean_conc_csf := log(ptau217_mean_conc_csf)]
+  # GFAP and NfL on the log scale, for the moderation analyses; the main
+  # analyses keep the raw scale.
+  data[, log_gfap_mean_conc_plasma := log(gfap_mean_conc_plasma)]
+  data[, log_gfap_mean_conc_csf := log(gfap_mean_conc_csf)]
+  data[, log_nfl_mean_conc_plasma := log(nfl_mean_conc_plasma)]
+  data[, log_nfl_mean_conc_csf := log(nfl_mean_conc_csf)]
   data[, wmh_log := log(wmh_global + 1)]
 
   batches <- prepare_biomarker_batches(batch_data)
@@ -53,6 +59,47 @@ prepare_shared_data <- function(
     .SDcols = categorical_covariates
   ]
   data[]
+}
+
+# Each plasma outcome and the CV column(s) that must pass for it to be kept.
+# A ratio needs the CV of both of its measurements.
+make_plasma_cv_spec <- function() {
+  data.table(
+    outcome = c(
+      "log_ptau217_mean_conc_plasma",
+      "gfap_mean_conc_plasma",
+      "log_gfap_mean_conc_plasma",
+      "nfl_mean_conc_plasma",
+      "log_nfl_mean_conc_plasma",
+      "ab4240ratio_plasma"
+    ),
+    cv_columns = list(
+      "ptau217_cv_plasma",
+      "gfap_cv_plasma",
+      "gfap_cv_plasma",
+      "nfl_cv_plasma",
+      "nfl_cv_plasma",
+      c("ab40_cv_plasma", "ab42_cv_plasma")
+    )
+  )
+}
+
+# Duplicate-measurement QC sensitivity: a plasma outcome is kept only when its
+# CV is present (singlicates have none) and below the cutoff; otherwise it is
+# missing for that participant, outcome by outcome.
+prepare_plasma_cv_data <- function(data, cv_spec, cutoff) {
+  prepared <- copy(data)
+  for (index in seq_len(nrow(cv_spec))) {
+    outcome <- cv_spec$outcome[[index]]
+    passes <- Reduce(
+      `&`,
+      lapply(cv_spec$cv_columns[[index]], function(column) {
+        (prepared[[column]] < cutoff) %in% TRUE
+      })
+    )
+    prepared[!passes, (outcome) := NA]
+  }
+  prepared[]
 }
 
 prepare_complete_case_data <- function(
