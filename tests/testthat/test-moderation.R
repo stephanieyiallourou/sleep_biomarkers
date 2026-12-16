@@ -332,6 +332,58 @@ test_that("the continuous moderator's percentile values come from the model samp
   )
 })
 
+test_that("observed points are drawn for binary moderators only", {
+  settings <- data.table(
+    outcome = "log_ptau217_mean_conc_plasma",
+    outcome_label = "pTau-217"
+  )
+  labels <- data.table(predictor = "psg_n3_per", predictor_label = "N3%")
+  has_points <- function(selected) {
+    model <- fit(selected)
+    curves <- predict_moderation_curves(
+      model,
+      .95,
+      c(.03, .97),
+      moderator_probs
+    )
+    curves[, moderator := selected]
+    observations <- extract_moderation_observations(model)
+    window <- quantile(model$model_data$psg_n3_per, c(.03, .97))
+    spec <- data.table(
+      moderator = selected,
+      analysis_profile = model$analysis_profile,
+      cohort = model$cohort,
+      predictor = model$predictor,
+      inference_type = "standard",
+      outcomes = list(model$outcome)
+    )
+    plot <- build_moderation_plot(
+      spec,
+      curves,
+      data.table(
+        predictor = "psg_n3_per",
+        x_min = window[[1]],
+        x_max = window[[2]]
+      ),
+      settings,
+      labels,
+      observations,
+      show_points = TRUE,
+      moderator_spec = moderator_spec
+    )
+    any(vapply(
+      plot$layers,
+      function(layer) inherits(layer$geom, "GeomPoint"),
+      logical(1)
+    ))
+  }
+  expect_all(
+    has_points("nocturnal_htn"),
+    has_points("BP24h_dipper"),
+    !has_points("BP24h_asleep_sys_dip_percent")
+  )
+})
+
 test_that("curves cover each subgroup within the model's X window", {
   curves <- predict_moderation_curves(htn, .95, c(.03, .97), probs)
   window <- quantile(htn$model_data$psg_n3_per, c(.03, .97))

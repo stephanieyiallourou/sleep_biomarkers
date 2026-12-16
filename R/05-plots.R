@@ -472,8 +472,8 @@ make_moderation_plot_specs <- function(predictions, settings, pairs) {
 
 # One outcome's plot. Legends are drawn once per composed panel by
 # compose_moderation_plot, so each outcome plot keeps its legend for extraction
-# and the composer removes it. Continuous-moderator points share colour limits
-# across the job (point_limits) so one colour bar describes every subplot.
+# and the composer removes it. Observed points are drawn for binary moderators
+# only; the continuous moderator shows curves alone.
 build_moderation_plot <- function(
   spec,
   predictions,
@@ -482,8 +482,7 @@ build_moderation_plot <- function(
   predictor_labels,
   observations = NULL,
   show_points = FALSE,
-  moderator_spec,
-  point_limits = NULL
+  moderator_spec
 ) {
   moderator_info <- moderator_spec[moderator == spec$moderator]
   binary <- moderator_info$type == "binary"
@@ -510,7 +509,7 @@ build_moderation_plot <- function(
   plots <- lapply(spec$outcomes[[1]], function(selected_outcome) {
     outcome_curves <- curves[outcome == selected_outcome]
     points <- NULL
-    if (show_points) {
+    if (show_points && binary) {
       points <- observations[
         moderator == spec$moderator &
           analysis_profile == spec$analysis_profile &
@@ -521,7 +520,7 @@ build_moderation_plot <- function(
     }
     y_axis <- make_y_limits(outcome_curves, x_axis, points)
     plot <- ggplot()
-    if (show_points && binary) {
+    if (!is.null(points)) {
       plot <- plot +
         geom_point(
           data = points,
@@ -530,28 +529,6 @@ build_moderation_plot <- function(
           size = .8,
           show.legend = FALSE
         )
-    }
-    if (show_points && !binary) {
-      # Continuous colour for points, then a new colour scale for the curves.
-      plot <- plot +
-        geom_point(
-          data = points,
-          aes(x = x, y = y, colour = moderator_value),
-          alpha = .6,
-          size = .9
-        ) +
-        scale_colour_viridis_c(
-          name = paste("Observed", moderator_info$label),
-          limits = point_limits,
-          n.breaks = 4,
-          guide = guide_colourbar(
-            order = 2,
-            barwidth = 12,
-            barheight = .5,
-            title.position = "top"
-          )
-        ) +
-        ggnewscale::new_scale_colour()
     }
     plot +
       geom_ribbon(
@@ -601,8 +578,7 @@ build_moderation_plot <- function(
 }
 
 # Outcome plots in a grid with their shared legend once underneath. Every
-# outcome plot carries the same legend (continuous-moderator points share colour
-# limits across the job), so patchwork collects it.
+# outcome plot carries the same legend, so patchwork collects it.
 compose_moderation_plot <- function(plots) {
   if (length(plots) == 1L) {
     return(plots[[1]])
@@ -615,8 +591,7 @@ compose_moderation_plot <- function(plots) {
 
 # Binds the moderator specification for write_plot_job's builder interface.
 # Component specs carry only the shared columns, so each job has a single
-# moderator (a job key), recovered from the job's predictions. Continuous
-# point colours use the job's observed range so subplots share one scale.
+# moderator (a job key), recovered from the job's predictions.
 moderation_plot_builder <- function(moderator_spec) {
   function(
     spec,
@@ -629,13 +604,6 @@ moderation_plot_builder <- function(moderator_spec) {
   ) {
     spec <- copy(spec)
     spec[, moderator := unique(predictions$moderator)]
-    continuous <- moderator_spec[moderator == spec$moderator, type] ==
-      "continuous"
-    point_limits <- if (show_points && continuous) {
-      range(observations$moderator_value, na.rm = TRUE)
-    } else {
-      NULL
-    }
     build_moderation_plot(
       spec,
       predictions,
@@ -644,8 +612,7 @@ moderation_plot_builder <- function(moderator_spec) {
       predictor_labels,
       observations,
       show_points,
-      moderator_spec,
-      point_limits
+      moderator_spec
     )
   }
 }

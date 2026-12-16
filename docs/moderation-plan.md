@@ -96,13 +96,13 @@ results. Main-effect decisions in `report-plan.md` remain unchanged.
 - The X range for each predictor is the 3rd–97th percentile of the ABPM
   population. Y limits are fitted to the visible bands, plus observations when
   points are shown, with 4% padding. Use the lab theme (`theme_lab()`, identical to the cowplot theme used before) and a bottom legend.
-- Optional observed points from the exact model sample: coloured by subgroup,
-  or with a continuous colour scale for systolic BP. Points are unadjusted and
+- Optional observed points from the exact model sample for the binary
+  moderators, coloured by subgroup. The continuous systolic BP dip moderator
+  shows curves only, with no points or colour bar. Points are unadjusted and
   carry no identifiers.
 - Views: all-fluid and all-MRI panels, and paired-biomarker views showing both
   fluids. No single-outcome views (each outcome appears in its panel). One
-  shared legend per panel; continuous-moderator points share one colour scale
-  per job. About 1,200 PNGs in total.
+  shared legend per panel. About 1,200 PNGs in total.
 
 ## Report
 
