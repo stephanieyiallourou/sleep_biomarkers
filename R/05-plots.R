@@ -472,8 +472,8 @@ make_moderation_plot_specs <- function(predictions, settings, pairs) {
 
 # One outcome's plot. Legends are drawn once per composed panel by
 # compose_moderation_plot, so each outcome plot keeps its legend for extraction
-# and the composer removes it. Observed points are drawn for binary moderators
-# only; the continuous moderator shows curves alone.
+# and the composer removes it. Observed points are coloured by subgroup for
+# binary moderators and plain grey for the continuous one.
 build_moderation_plot <- function(
   spec,
   predictions,
@@ -509,7 +509,7 @@ build_moderation_plot <- function(
   plots <- lapply(spec$outcomes[[1]], function(selected_outcome) {
     outcome_curves <- curves[outcome == selected_outcome]
     points <- NULL
-    if (show_points && binary) {
+    if (show_points) {
       points <- observations[
         moderator == spec$moderator &
           analysis_profile == spec$analysis_profile &
@@ -520,7 +520,7 @@ build_moderation_plot <- function(
     }
     y_axis <- make_y_limits(outcome_curves, x_axis, points)
     plot <- ggplot()
-    if (!is.null(points)) {
+    if (show_points && binary) {
       plot <- plot +
         geom_point(
           data = points,
@@ -528,6 +528,17 @@ build_moderation_plot <- function(
           alpha = .35,
           size = .8,
           show.legend = FALSE
+        )
+    }
+    if (show_points && !binary) {
+      # One neutral colour, as in the main-effect plots: no colour scale.
+      plot <- plot +
+        geom_point(
+          data = points,
+          aes(x = x, y = y),
+          colour = "#555555",
+          alpha = .3,
+          size = .8
         )
     }
     plot +

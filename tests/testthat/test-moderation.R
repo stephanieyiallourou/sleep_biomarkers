@@ -332,7 +332,7 @@ test_that("the continuous moderator's percentile values come from the model samp
   )
 })
 
-test_that("observed points are drawn for binary moderators only", {
+test_that("observed points have no colour gradient for the continuous moderator", {
   settings <- data.table(
     outcome = "log_ptau217_mean_conc_plasma",
     outcome_label = "pTau-217"
@@ -371,16 +371,33 @@ test_that("observed points are drawn for binary moderators only", {
       show_points = TRUE,
       moderator_spec = moderator_spec
     )
-    any(vapply(
-      plot$layers,
+    point_layers <- Filter(
       function(layer) inherits(layer$geom, "GeomPoint"),
-      logical(1)
-    ))
+      plot$layers
+    )
+    list(
+      n = length(point_layers),
+      maps_colour = any(vapply(
+        point_layers,
+        function(layer) "colour" %in% names(layer$mapping),
+        logical(1)
+      )),
+      fixed = point_layers[[1]]$aes_params$colour,
+      scales = vapply(plot$scales$scales, function(s) s$aesthetics[[1]], "")
+    )
   }
+  binary <- has_points("nocturnal_htn")
+  continuous <- has_points("BP24h_asleep_sys_dip_percent")
   expect_all(
-    has_points("nocturnal_htn"),
-    has_points("BP24h_dipper"),
-    !has_points("BP24h_asleep_sys_dip_percent")
+    # Binary: subgroup colours, as before.
+    binary$n == 1L,
+    binary$maps_colour,
+    # Continuous: points are drawn, in one fixed grey, with no colour mapping
+    # and no extra colour scale beyond the one for the curves.
+    continuous$n == 1L,
+    !continuous$maps_colour,
+    identical(continuous$fixed, "#555555"),
+    sum(continuous$scales == "colour") == 1L
   )
 })
 
